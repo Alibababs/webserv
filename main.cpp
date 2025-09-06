@@ -2,9 +2,17 @@
 
 int main(int argc, char **argv)
 {
-    if (argc == 2)
+    try 
     {
-        config config;
-        config.parsing(argv[1]);
+        if (argc == 2)
+        {
+            config config;
+            config.parsing(argv[1]);
+        }
     }
+    catch(const std::exception& e)
+    {
+        std::cerr << e.what() << '\n';
+    }
+        
 }

@@ -3,8 +3,9 @@
 
 #include <iostream>
 #include <fstream>
-#include <sstream>
 #include <cstdlib>
+#include <sstream>
+#include <exception>
 
 class config
 {
