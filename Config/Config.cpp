@@ -1,12 +1,4 @@
-#include "config.hpp"
-
-config::config()
-{
-}
-
-config::~config()
-{
-}
+#include "../main.hpp"
 
 static void checkExtension(const std::string &path)
 {
@@ -46,7 +38,6 @@ static std::string removeComment(std::string &content)
             i++;
         }
     }
-
     return result;
 }
 
@@ -64,16 +55,39 @@ static void checkBrackets(const std::string &content)
         throw std::invalid_argument("Error with configuration file: unmatching brackets");
 }
 
+static std::string createServerBlock(size_t &i, const std::string &content)
+{
+    i += 6;
+    while (isspace(content[i]))
+        i++;
+    if (content[i] != '{')
+        throw std::invalid_argument("Error in configuration file: missing \"{\" on the start of a server block");
+    size_t start = i;
+    size_t brackets = 1;
+    while (++i < content.size() && brackets > 0)
+    {
+        if (content[i] == '{')
+            brackets++;
+        if (content[i] == '}')
+            brackets--;
+    }
+    if (brackets != 0)
+        throw std::invalid_argument("Error in configuration file: unmatching brackets");
+    return (content.substr(start, i - start));
+}
 
-void config::parsing(const std::string &path)
+void parsing(const std::string &path)
 {
     checkExtension(path);
     std::string content = getContent(path);
     content = removeComment(content);
     checkBrackets(content);
 
-
-
-    std::cout << content << std::endl;
+    for (size_t i = 0; i < content.size(); i++)
+    {
+        while(isspace(content[i]))
+           i++;
+        std::string block = createServerBlock(i, content);
+    }
 }
 

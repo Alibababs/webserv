@@ -1,14 +1,11 @@
-#include "./Config/config.hpp"
+#include "main.hpp"
 
 int main(int argc, char **argv)
 {
     try 
     {
         if (argc == 2)
-        {
-            config config;
-            config.parsing(argv[1]);
-        }
+            parsing(argv[1]);
     }
     catch(const std::exception& e)
     {

@@ -1,1 +1,1 @@
-obj/main.o: main.cpp Config/config.hpp
+obj/main.o: main.cpp main.hpp

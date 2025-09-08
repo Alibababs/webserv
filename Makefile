@@ -12,7 +12,7 @@ CPP			= 	c++
 FLAGS		= 	-Wall -Werror -Wextra -Wconversion -std=c++98 -g3 -MMD
 
 SRC_FILES	=	main				\
-				Config/config		\
+				Config/Config		\
 
 SRC_DIR		= 	./
 
