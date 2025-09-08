@@ -13,6 +13,8 @@ FLAGS		= 	-Wall -Werror -Wextra -Wconversion -std=c++98 -g3 -MMD
 
 SRC_FILES	=	main				\
 				Config/Config		\
+				Config/Server		\
+				Config/Location		\
 
 SRC_DIR		= 	./
 

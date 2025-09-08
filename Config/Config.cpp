@@ -1,4 +1,5 @@
 #include "../main.hpp"
+#include "Server.hpp"
 
 static void checkExtension(const std::string &path)
 {
@@ -74,6 +75,11 @@ static std::string createServerBlock(size_t &i, const std::string &content)
     if (brackets != 0)
         throw std::invalid_argument("Error in configuration file: unmatching brackets");
     return (content.substr(start, i - start));
+}
+
+Server *createServer(const std::string &block)
+{
+    std::string root = "";
 }
 
 void parsing(const std::string &path)
