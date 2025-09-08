@@ -8,69 +8,72 @@ config::~config()
 {
 }
 
-static void removeCommentAndSpace(std::string &line) 
+static void checkExtension(const std::string &path)
 {
-    size_t pos = line.find('#');
-    if (pos != std::string::npos)
-		line.erase(pos, line.find('\n') - pos);
-
-    line.erase(0, line.find_first_not_of(" \t\n\r"));
-    line.erase(line.find_last_not_of(" \t\n\r") + 1);
+    size_t size = path.size();
+    if (size <= 5 || path.substr(size - 5) != ".conf")
+        throw std::invalid_argument("Error with configuration file: bad extension");
 }
+
+static std::string getContent(const std::string &path)
+{
+	std::ifstream file(path.c_str());
+	std::stringstream buffer;
+
+	if (file.is_open() == false)
+		throw std::invalid_argument("Error with configuration file: cannot open file");
+
+	buffer << file.rdbuf();
+	file.close();
+	return (buffer.str());
+}
+
+static std::string removeComment(std::string &content)
+{
+    std::string result;
+    size_t i = 0;
+
+    while (i < content.size())
+    {
+        if (content[i] == '#') 
+        {
+            while (i < content.size() && content[i] != '\n')
+                i++;
+        }
+        else
+        {
+            result += content[i];
+            i++;
+        }
+    }
+
+    return result;
+}
+
+static void checkBrackets(const std::string &content)
+{
+	size_t brackets = 0;
+	for (size_t i = 0; i < content.size(); i++)
+	{
+		if (content[i] == '{')
+			brackets++;
+		else if (content[i] == '}')
+			brackets--;
+	}
+	if (brackets != 0)
+        throw std::invalid_argument("Error with configuration file: unmatching brackets");
+}
+
 
 void config::parsing(const std::string &path)
 {
-    std::ifstream file(path.c_str());
-    if (!file.is_open())
-    {
-        perror("Cannot open configuration file");
-        exit(1);
-    }
+    checkExtension(path);
+    std::string content = getContent(path);
+    content = removeComment(content);
+    checkBrackets(content);
 
-    std::string line;
-    size_t pos = 0;
-    bool inServer = false;
-    bool inLocation = false;
-    while(getline(file, line))
-    {
-        if (line.empty())
-            continue;
-        removeCommentAndSpace(line);
-        pos = line.find("server");
-        if (pos != std::string::npos)
-        {
-            if (inServer)
-                throw std::invalid_argument("Error: server in server");
-            inServer = true;
-            size_t i = pos + 6;
-            while (i < line.length() && std::isspace(line[i]))
-                i++;
-            if (i >= line.length() || line[i] != '{')
-                throw std::invalid_argument("Syntax error: " + line);
-            while (++i < line.length())
-                if (!std::isspace(line[i]))
-                    throw std::invalid_argument("Syntax error: " + line);
-        }
-        pos = line.find("location");
-        if (pos != std::string::npos)
-        {
-            if (inLocation)
-                throw std::invalid_argument("Error: server in server");
-            inLocation = true;
-        }
-        pos = line.find("}");
-        if (pos != std::string::npos)
-        {
-            if (!inServer || !inLocation)
-                throw std::invalid_argument("Syntax error: " + line);
-            if (inServer && !inLocation)
-                inServer = false;
-            if (inLocation)
-                inLocation = false;
-        }
 
-        std::cout << line << std::endl;
-        
 
-    }
+    std::cout << content << std::endl;
 }
+
