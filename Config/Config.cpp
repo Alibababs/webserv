@@ -18,7 +18,6 @@ static std::string getContent(const std::string &path)
 		throw std::invalid_argument("Error with configuration file: cannot open file");
 
 	buffer << file.rdbuf();
-	file.close();
 	return (buffer.str());
 }
 
@@ -57,7 +56,7 @@ static void checkBrackets(const std::string& content)
         throw std::invalid_argument("Error with configuration file: unmatching brackets");
 }
 
-static std::string createBlock(size_t &i, const std::string& content)
+static std::string createBlock(const std::string& content, size_t& i)
 {
     while (i < content.size() && content[i] != '{')
         i++;
@@ -77,25 +76,6 @@ static std::string createBlock(size_t &i, const std::string& content)
     return (content.substr(start, i - start));
 }
 
-static std::string createBlock(std::istringstream& iss)
-{
-    std::string block = "{";
-    int brackets = 1;
-    std::string line;
-    while (brackets > 0 && std::getline(iss, line)) 
-    {
-        block += "\n" + line;
-        for (size_t i = 0; i < line.size(); ++i) 
-        {
-            if (line[i] == '{') 
-                brackets++;
-            else if (line[i] == '}') 
-                brackets--;
-        }
-    }
-    return block;
-}
-
 static std::string stripSemicolon(const std::string& value)
 {
     if (!value.empty() && value[value.size() - 1] == ';')
@@ -103,87 +83,78 @@ static std::string stripSemicolon(const std::string& value)
     return value;
 }
 
-static void parseRoot(Server* server, std::istringstream& lss)
+static void parseRoot(Server* server, const std::string& value)
 {
-    std::string value;
-    lss >> value;
     server->setRoot(stripSemicolon(value));
 }
 
-static void parseHost(Server* server, std::istringstream& lss)
+static void parseHost(Server* server, const std::string& value)
 {
-    std::string value;
-    lss >> value;
     server->setHost(stripSemicolon(value));
 }
 
 template <typename T>
-static void parseRedirection(T* block, const std::string& rest)
+static void parseRedirection(T* block, const std::string& value)
 {
-    std::string value = rest;
-    size_t start = value.find_first_not_of(" \t");
-    if (start != std::string::npos)
-        value = value.substr(start);
-    else
-        value.clear();
     block->setRedirection(stripSemicolon(value));
 }
 
-static void parseIndex(Location* location, std::istringstream& lss)
+static void parseIndex(Location* location, const std::string& value)
 {
-    std::string value;
-    while (lss >> value)
-        location->setIndex(stripSemicolon(value));
+    std::istringstream iss(value);
+    std::string index;
+    while (iss >> index)
+        location->setIndex(stripSemicolon(index));
 }
 
-static void parseListen(Server* server, std::istringstream& lss)
+static void parseListen(Server* server, const std::string& value)
 {
-    std::string value;
-    while (lss >> value)
+    std::istringstream iss(value);
+    std::string portStr;
+    while (iss >> portStr)
     {
-        unsigned int port = static_cast<unsigned int>(std::atoi(stripSemicolon(value).c_str()));
+        unsigned int port = static_cast<unsigned int>(std::atoi(stripSemicolon(portStr).c_str()));
         server->setListen(port);
     }
 }
 
-static void parseServerName(Server* server, std::istringstream& lss)
+static void parseServerName(Server* server, const std::string& value)
 {
-    std::string value;
-    while (lss >> value)
-        server->setServerName(stripSemicolon(value));
+    std::istringstream iss(value);
+    std::string name;
+    while (iss >> name)
+        server->setServerName(stripSemicolon(name));
 }
 
-static void parseMethods(Location* location, std::istringstream& lss)
+static void parseMethods(Location* location, const std::string& value)
 {
-    std::string value;
-    while (lss >> value)
-        location->setMethod(stripSemicolon(value));
+    std::istringstream iss(value);
+    std::string method;
+    while (iss >> method)
+        location->setMethod(stripSemicolon(method));
 }
 
-static void parseErrorPage(Server* server, std::istringstream& lss)
+static void parseErrorPage(Server* server, const std::string& value)
 {
+    std::istringstream iss(value);
     int code;
     std::string path;
-    lss >> code >> path;
+    iss >> code >> path;
     server->setErrorPage(code, stripSemicolon(path));
 }
 
-static void parseClientMaxBodySize(Server* server, std::istringstream& lss)
+static void parseClientMaxBodySize(Server* server, const std::string& value)
 {
-    std::string value;
-    lss >> value;
     size_t size = static_cast<size_t>(std::atoi(stripSemicolon(value).c_str()));
     server->setClientMaxBodySize(size);
 }
 
-static void parseAutoindex(Location* location, std::istringstream& lss)
+static void parseAutoindex(Location* location, const std::string& value)
 {
-    std::string value;
-    lss >> value;
-    value = stripSemicolon(value);
-    if (value == "on")
+    std::string val = stripSemicolon(value);
+    if (val == "on")
         location->setAutoindex(true);
-    else if (value == "off")
+    else if (val == "off")
         location->setAutoindex(false);
     else
         throw std::invalid_argument("Error in configuration file: autoindex must be 'on' or 'off'");
@@ -192,91 +163,91 @@ static void parseAutoindex(Location* location, std::istringstream& lss)
 Location* createLocation(const std::string& block)
 {
     Location* location = new Location();
-    std::istringstream iss(block);
-    std::string line;
-    
-    while (std::getline(iss, line))
+    size_t i = 0;
+    while (i < block.size())
     {
-        size_t start = line.find_first_not_of(" \t\n\r");
-        size_t end = line.find_last_not_of(" \t\n\r");
-        if (start == std::string::npos || end == std::string::npos) 
-            continue;
-        line = line.substr(start, end - start + 1);
-        if (line == "}" || line == "{") 
-            continue;
-        if (line[line.size() - 1] != ';')
-            throw std::invalid_argument("Error in configuration file: missing ';' at end of directive: " + line);
-
-        std::istringstream lss(line);
-        std::string key; 
-        lss >> key;
-        if (key == "index") 
-            parseIndex(location, lss);
-        else if (key == "methods") 
-            parseMethods(location, lss);
-        else if (key == "autoindex") 
-            parseAutoindex(location, lss);
-        else if (key == "redirection") 
+        while (i < block.size() && isspace(block[i]))
+            i++;
+        if (block[i] == '}' || block[i] == '{')
         {
-            size_t afterKey = line.find(key) + key.size();
-            parseRedirection(location, line.substr(afterKey));
+            i++;
+            continue;
         }
-        else 
+        size_t start = i;
+        while (i < block.size() && block[i] != ';' && block[i] != '\n')
+            i++;
+        std::string line = block.substr(start, i - start);
+        if (block[i] == ';')
+            i++;
+        size_t directiveEnd = line.find_first_of(" \t");
+        std::string key = line.substr(0, directiveEnd);
+        std::string value = line.substr(directiveEnd + 1);
+        if (key == "index")
+            parseIndex(location, value);
+        else if (key == "methods")
+            parseMethods(location, value);
+        else if (key == "autoindex")
+            parseAutoindex(location, value);
+        else if (key == "redirection")
+            parseRedirection(location, value);
+        else
             throw std::invalid_argument("Error in configuration file: unknown directive in location block: " + key);
     }
     return location;
 }
 
-Server *createServer(const std::string& block)
+Server* createServer(const std::string& block)
 {
-    Server *server = new Server();
-    std::istringstream iss(block);
-    std::string line;
-    
-    while (std::getline(iss, line))
+    Server* server = new Server();
+    size_t i = 0;
+    while (i < block.size())
     {
-        size_t start = line.find_first_not_of(" \t\n\r");
-        size_t end = line.find_last_not_of(" \t\n\r");
-        if (start == std::string::npos || end == std::string::npos) 
-            continue;
-        line = line.substr(start, end - start + 1);
-        if (line == "}" || line == "{") 
-            continue;
-        if (line[line.size() - 1] != ';' && line.find("location") != 0)
-            throw std::invalid_argument("Error in configuration file: missing ';' at end of directive: " + line);
-
-        std::istringstream lss(line);
-        std::string key; 
-        lss >> key;
-        if (key == "location") 
+        while (i < block.size() && isspace(block[i]))
+            i++;
+        if (block[i] == '}' || block[i] == '{')
         {
-            std::string path;
-            lss >> path;
-            Location* loc = createLocation(createBlock(iss));
-            if (!path.empty())
-            {
-                loc->setPath(path);
-                server->setLocation(loc);
-            }
+            i++;
+            continue;
         }
-        else if (key == "root") 
-            parseRoot(server, lss);
-        else if (key == "host") 
-            parseHost(server, lss);
-        else if (key == "listen") 
-            parseListen(server, lss);
-        else if (key == "server_name") 
-            parseServerName(server, lss);
-        else if (key == "error_page") 
-            parseErrorPage(server, lss);
-        else if (key == "client_max_body_size") 
-            parseClientMaxBodySize(server, lss);
-        else if (key == "redirection") 
+        if (block.compare(i, 8, "location") == 0)
         {
-            size_t afterKey = line.find(key) + key.size();
-            parseRedirection(server, line.substr(afterKey));
+            i += 8;
+            while (i < block.size() && isspace(block[i]))
+                i++;
+            size_t start = i;
+            while (i < block.size() && !isspace(block[i]) && block[i] != '{')
+                i++;
+            std::string path = block.substr(start, i - start);
+            Location* loc = createLocation(createBlock(block, i));
+            loc->setPath(path);
+            server->setLocation(loc);
+            continue;
         }
-        else throw std::invalid_argument("Error in configuration file: unknown directive in server block \"" + key + "\"");
+        size_t start = i;
+        while (i < block.size() && block[i] != ';' && block[i] != '\n')
+            i++;
+        std::string line = block.substr(start, i - start);
+        if (block[i] == ';')
+            i++;
+        size_t directiveEnd = line.find_first_of(" \t");
+        std::string key = line.substr(0, directiveEnd);
+        std::string value = line.substr(directiveEnd + 1);
+        if (key == "root")
+            parseRoot(server, value);
+        else if (key == "host")
+            parseHost(server, value);
+        else if (key == "listen")
+            parseListen(server, value);
+        else if (key == "server_name")
+            parseServerName(server, value);
+        else if (key == "error_page")
+            parseErrorPage(server, value);
+        else if (key == "client_max_body_size")
+            parseClientMaxBodySize(server, value);
+        else if (key == "redirection")
+            parseRedirection(server, value);
+        else
+            throw std::invalid_argument("Error in configuration file: unknown directive in server block \"" + key + "\"");
     }
     return server;
 }
@@ -294,12 +265,13 @@ void parsing(const std::string& path, std::vector<Server*>& servers)
             i++;
         if (content.compare(i, 6, "server") == 0)
         {
-            size_t j = i + 6;
+            i += 6;
+            size_t j = i;
             while (j < content.size() && isspace(content[j]))
                 j++;
             if (j >= content.size() || content[j] != '{')
-                throw std::invalid_argument("Error in configuration file: unexpected token between 'server' and '{'");
-            servers.push_back(createServer(createBlock(i, content)));
+                throw std::invalid_argument("Error in configuration file: expected '{' after 'server'");  
+            servers.push_back(createServer(createBlock(content, i)));
         }
         else
             throw std::invalid_argument("Error in configuration file: expected 'server' block");
