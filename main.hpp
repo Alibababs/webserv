@@ -7,7 +7,13 @@
 #include <sstream>
 #include <exception>
 #include <vector>
+#include <map>
+#include <algorithm>
 
-void parsing(const std::string &path);
+#include "Config/Server.hpp"
+
+class Server;
+
+void parsing(const std::string &path, std::vector<Server*> &servers);
 
 #endif

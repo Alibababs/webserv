@@ -7,3 +7,16 @@ Location::Location()
 Location::~Location()
 {
 }
+
+// Setters
+void Location::setPath(const std::string& path) { _path = path; }
+void Location::setIndex(const std::string& index) { _index = index; }
+void Location::setMethod(const std::string& method) { _methods.push_back(method); }
+void Location::setAutoindex(bool autoindex) { _autoindex = autoindex; }
+void Location::setRedirection(const std::string& redirection) { _redirection = redirection; }
+
+// Getters
+const std::string &Location::getPath() const { return _path; }
+const std::string &Location::getIndex() const { return _index; }
+const std::vector<std::string> &Location::getMethods() const { return _methods; }
+bool Location::getAutoindex() const { return _autoindex; }
