@@ -9,8 +9,8 @@ Server::Server()
  
 Server::~Server()
 {
-    // for (size_t i = 0; i < _locations.size(); ++i)
-    //     delete _locations[i];
+    for (size_t i = 0; i < _locations.size(); ++i)
+        delete _locations[i];
 }
 
 //Setter
@@ -36,23 +36,81 @@ size_t Server::getClientMaxBodySize() const { return _client_max_body_size; }
 std::ostream& operator<<(std::ostream& os, const Server& server)
 {
     os << "Server {\n";
+
     os << "  root: " << server.getRoot() << "\n";
     os << "  host: " << server.getHost() << "\n";
+
     os << "  listen: ";
     for (size_t i = 0; i < server.getListen().size(); ++i)
-        os << server.getListen()[i] << (i + 1 < server.getListen().size() ? " " : "");
+    {
+        os << server.getListen()[i];
+        if (i + 1 < server.getListen().size())
+            os << " ";
+    }
     os << "\n";
+
     os << "  server_names: ";
     for (size_t i = 0; i < server.getServerNames().size(); ++i)
-        os << server.getServerNames()[i] << (i + 1 < server.getServerNames().size() ? " " : "");
+    {
+        os << server.getServerNames()[i];
+        if (i + 1 < server.getServerNames().size())
+            os << " ";
+    }
     os << "\n";
+
     os << "  redirection: " << server.getRedirection() << "\n";
     os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
+
     os << "  error_pages: ";
-    for (std::map<int, std::string>::const_iterator it = server.getErrorPages().begin(); it != server.getErrorPages().end(); ++it)
+    for (std::map<int, std::string>::const_iterator it = server.getErrorPages().begin();
+         it != server.getErrorPages().end();
+         ++it)
+    {
         os << "[" << it->first << "]=" << it->second << " ";
+    }
     os << "\n";
-    os << "  locations: " << server.getLocations().size() << "\n";
+
+    os << "  locations (" << server.getLocations().size() << "):\n";
+    const std::vector<Location*> &locs = server.getLocations();
+
+    for (size_t i = 0; i < locs.size(); ++i)
+    {
+        os << "    - Location[" << i << "]\n";
+
+        if (locs[i])
+        {
+            os << "      path: " << locs[i]->getPath() << "\n";
+            os << "      index: " << locs[i]->getIndex() << "\n";
+
+            os << "      methods: ";
+            const std::vector<std::string> &methods = locs[i]->getMethods();
+            for (size_t m = 0; m < methods.size(); ++m)
+            {
+                os << methods[m];
+                if (m + 1 < methods.size())
+                    os << ", ";
+            }
+            os << "\n";
+
+            os << "      redirection: ";
+            const std::vector<std::string> &reds = locs[i]->getRedirections();
+            for (size_t r = 0; r < reds.size(); ++r)
+            {
+                os << reds[r];
+                if (r + 1 < reds.size())
+                    os << ", ";
+            }
+            os << "\n";
+
+            os << "      autoindex: ";
+            if (locs[i]->getAutoindex())
+                os << "on";
+            else
+                os << "off";
+            os << "\n";
+        }
+    }
+
     os << "}\n";
     return os;
 }
