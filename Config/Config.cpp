@@ -83,20 +83,51 @@ static std::string stripSemicolon(const std::string& value)
     return value;
 }
 
-static void parseRoot(Server* server, const std::string& value)
+static void checkSemicolon(const std::string& value)
 {
-    server->setRoot(stripSemicolon(value));
+    size_t i = value.size() - 1;
+    
+    if (value[i] != ';')
+        throw std::invalid_argument("Error in configuration file: missing ';'");
 }
 
-static void parseHost(Server* server, const std::string& value)
+static void parseRoot(Server* server, const std::string& value)
 {
-    server->setHost(stripSemicolon(value));
+    checkSemicolon(value);
+    size_t i = 0;
+    std::string root;
+    size_t start = 0;
+
+	while (isspace(value[i]))
+		i++;
+	start = i;
+	while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    root = value.substr(start, i - start);
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';')
+        throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"root\" directive");
+    server->setRoot(root);
 }
 
 template <typename T>
 static void parseRedirection(T* block, const std::string& value)
 {
-    block->setRedirection(stripSemicolon(value));
+    checkSemicolon(value);
+    std::string redirection;
+    size_t i = 0;
+
+	while (i < value.size() - 1)
+	{
+        while (isspace(value[i]))
+		    i++;
+		size_t start = i;
+		while (i < value.size() - 1 && !isspace(value[i]))
+			i++;
+		redirection = value.substr(start, i - start);
+		block->setRedirection(redirection);
+	}
 }
 
 static void parseIndex(Location* location, const std::string& value)
@@ -109,21 +140,44 @@ static void parseIndex(Location* location, const std::string& value)
 
 static void parseListen(Server* server, const std::string& value)
 {
-    std::istringstream iss(value);
-    std::string portStr;
-    while (iss >> portStr)
-    {
-        unsigned int port = static_cast<unsigned int>(std::atoi(stripSemicolon(portStr).c_str()));
-        server->setListen(port);
-    }
+    checkSemicolon(value);
+    unsigned int port;
+    size_t i = 0;
+
+	while (i < value.size() - 1)
+	{
+        while (isspace(value[i]))
+		    i++;
+		size_t start = i;
+		while (i < value.size() && !isspace(value[i]))
+        {
+            if (isalpha(value[i]))
+			    throw std::invalid_argument("Error in configuration file: bad listen");
+			i++;
+        }
+		port = static_cast<unsigned int>(strtol((value.substr(start, i - start)).c_str(), NULL, 10));
+		if (port > 65535)
+			throw std::invalid_argument("Error in configuration file: bad listen");
+		server->setListen(port);
+	}
 }
 
 static void parseServerName(Server* server, const std::string& value)
 {
-    std::istringstream iss(value);
-    std::string name;
-    while (iss >> name)
-        server->setServerName(stripSemicolon(name));
+    checkSemicolon(value);
+    std::string server_name;
+    size_t i = 0;
+
+	while (i < value.size() - 1)
+	{
+        while (isspace(value[i]))
+		    i++;
+		size_t start = i;
+		while (i < value.size() - 1 && !isspace(value[i]))
+			i++;
+		server_name = value.substr(start, i - start);
+		server->setServerName(server_name);
+	}
 }
 
 static void parseMethods(Location* location, const std::string& value)
@@ -174,7 +228,7 @@ Location* createLocation(const std::string& block)
             continue;
         }
         size_t start = i;
-        while (i < block.size() && block[i] != ';' && block[i] != '\n')
+        while (i < block.size() && block[i] != '\n')
             i++;
         std::string line = block.substr(start, i - start);
         if (block[i] == ';')
@@ -224,7 +278,7 @@ Server* createServer(const std::string& block)
             continue;
         }
         size_t start = i;
-        while (i < block.size() && block[i] != ';' && block[i] != '\n')
+        while (i < block.size() && block[i] != '\n')
             i++;
         std::string line = block.substr(start, i - start);
         if (block[i] == ';')
@@ -234,8 +288,6 @@ Server* createServer(const std::string& block)
         std::string value = line.substr(directiveEnd + 1);
         if (key == "root")
             parseRoot(server, value);
-        else if (key == "host")
-            parseHost(server, value);
         else if (key == "listen")
             parseListen(server, value);
         else if (key == "server_name")

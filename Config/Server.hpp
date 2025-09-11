@@ -12,11 +12,11 @@ class Server
         std::string _root;
         std::string _host;
         std::string _redirection;
-        std::vector<unsigned int> _listen; // Ports
         std::vector<std::string> _server_names;
         std::vector<Location*> _locations;
         std::map<int, std::string> _error_pages;
         size_t _client_max_body_size;
+        unsigned int _listen;
     public:
         Server();
         ~Server();
@@ -37,12 +37,12 @@ class Server
         const std::string &getHost() const;
         const std::string &getRedirection() const;
         const std::string &getIndex() const;
-        const std::vector<unsigned int> &getListen() const;
         const std::vector<std::string> &getServerNames() const;
         const std::vector<Location*> &getLocations() const;
         const std::vector<std::string> &getMethods() const;
         const std::map<int, std::string> &getErrorPages() const;
         bool getAutoindex() const;
+        const unsigned int &getListen() const;
         size_t getClientMaxBodySize() const;
 };
 
