@@ -123,8 +123,10 @@ static void parseRedirection(T* block, const std::string& value)
         while (isspace(value[i]))
 		    i++;
 		size_t start = i;
-		while (i < value.size() - 1 && !isspace(value[i]))
+		while (i < value.size() - 1)
 			i++;
+        while (isspace(value[i]))
+            i--;
 		redirection = value.substr(start, i - start);
 		block->setRedirection(redirection);
 	}
@@ -143,23 +145,21 @@ static void parseListen(Server* server, const std::string& value)
     checkSemicolon(value);
     unsigned int port;
     size_t i = 0;
+    size_t start;
 
-	while (i < value.size() - 1)
-	{
-        while (isspace(value[i]))
-		    i++;
-		size_t start = i;
-		while (i < value.size() && !isspace(value[i]))
-        {
-            if (isalpha(value[i]))
-			    throw std::invalid_argument("Error in configuration file: bad listen");
-			i++;
-        }
-		port = static_cast<unsigned int>(strtol((value.substr(start, i - start)).c_str(), NULL, 10));
-		if (port > 65535)
-			throw std::invalid_argument("Error in configuration file: bad listen");
-		server->setListen(port);
-	}
+	while (isspace(value[i]))
+		i++;
+	start = i;
+	while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+	port = static_cast<unsigned int>(strtol((value.substr(start, i - start)).c_str(), NULL, 10));
+	if (port > 65535)
+		throw std::invalid_argument("Error in configuration file: bad listen");
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';')
+        throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"listen\" directive");
+    server->setListen(port);
 }
 
 static void parseServerName(Server* server, const std::string& value)

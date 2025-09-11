@@ -3,7 +3,6 @@
 Server::Server()
 {
 	_root = "";
-	_host = "";
 	_client_max_body_size = 0;
 }
  
@@ -20,15 +19,14 @@ void Server::setServerName(const std::string &name) { _server_names.push_back(na
 void Server::setErrorPage(int code, const std::string &path) { _error_pages[code] = path; }
 void Server::setClientMaxBodySize(size_t size) { _client_max_body_size = size; }
 void Server::setLocation(Location* location) { _locations.push_back(location); }
-void Server::setRedirection(const std::string& redirection) { _redirection = redirection; }
+void Server::setRedirection(const std::string& value) { _redirections.push_back(value); }
 
 //Getter
 const std::string &Server::getRoot() const { return _root; }
 const std::vector<std::string> &Server::getServerNames() const { return _server_names; }
 const std::map<int, std::string> &Server::getErrorPages() const { return _error_pages; }
 const std::vector<Location*> &Server::getLocations() const { return _locations; }
-const std::string &Server::getRedirection() const { return _redirection; }
-const unsigned int &Server::getListen() const { return _listen; }
+const std::vector<std::string> &Server::getRedirections() const { return _redirections; }const unsigned int &Server::getListen() const { return _listen; }
 size_t Server::getClientMaxBodySize() const { return _client_max_body_size; }
 
 std::ostream& operator<<(std::ostream& os, const Server& server)
@@ -47,7 +45,16 @@ std::ostream& operator<<(std::ostream& os, const Server& server)
     }
     os << "\n";
 
-    os << "  redirection: " << server.getRedirection() << "\n";
+    os << "  redirection: ";
+    for (size_t i = 0; i < server.getRedirections().size(); ++i)
+    {
+        os << server.getRedirections()[i];
+        if (i + 1 < server.getRedirections().size())
+            os << ", ";
+    }
+    os << "\n";
+
+    
     os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
 
     os << "  error_pages: ";

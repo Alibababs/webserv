@@ -9,7 +9,7 @@ class Location
         std::string _path;
         std::string _index;
         std::vector<std::string> _methods;
-        std::vector<std::string> _redirections;
+        std::map<std::string, std::string> _redirections;
         bool _autoindex;
     public:
         Location();
@@ -24,7 +24,7 @@ class Location
         const std::string &getPath() const;
         const std::string &getIndex() const;
         const std::vector<std::string> &getMethods() const;
-        const std::vector<std::string> &getRedirections() const;
+        const std::map<std::string, std::string> &getRedirections() const;
         bool getAutoindex() const;
 };
 
