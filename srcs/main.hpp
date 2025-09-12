@@ -10,7 +10,7 @@
 #include <map>
 #include <algorithm>
 
-#include "Config/Server.hpp"
+#include "Server.hpp"
 
 class Server;
 

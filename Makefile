@@ -12,11 +12,11 @@ CPP			= 	c++
 FLAGS		= 	-Wall -Werror -Wextra -Wconversion -std=c++98 -g3 -MMD
 
 SRC_FILES	=	main				\
-				Config/Config		\
-				Config/Server		\
-				Config/Location		\
+				parsing/Config		\
+				Server				\
+				Location			\
 
-SRC_DIR		= 	./
+SRC_DIR		= 	./srcs/
 
 OBJ_DIR		= 	./obj/
 

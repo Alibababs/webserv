@@ -1,7 +1,7 @@
 #ifndef SERVER_HPP
 #define SERVER_HPP
 
-#include "../main.hpp"
+#include "main.hpp"
 #include "Location.hpp"
 
 class Location;
@@ -26,13 +26,13 @@ class Server
         void setErrorPage(int code, const std::string& path);
         void setClientMaxBodySize(size_t size);
         void setLocation(Location* location);
-        void setRedirection(const std::string& redirection);
+        void setRedirections(std::string& key, const std::string& value);
         void setIndex(const std::string& index);
         void setMethod(const std::string& method);
         void setAutoindex(bool autoindex);
         
         const std::string &getRoot() const;
-        const std::vector<std::string> &getRedirections() const;
+        const std::map<std::string, std::string> &getRedirections() const;
         const std::string &getIndex() const;
         const std::vector<std::string> &getServerNames() const;
         const std::vector<Location*> &getLocations() const;

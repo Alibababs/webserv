@@ -19,15 +19,16 @@ void Server::setServerName(const std::string &name) { _server_names.push_back(na
 void Server::setErrorPage(int code, const std::string &path) { _error_pages[code] = path; }
 void Server::setClientMaxBodySize(size_t size) { _client_max_body_size = size; }
 void Server::setLocation(Location* location) { _locations.push_back(location); }
-void Server::setRedirection(const std::string& value) { _redirections.push_back(value); }
+void Server::setRedirections(std::string& key, const std::string& value) { _redirections[key] = value; }
 
 //Getter
 const std::string &Server::getRoot() const { return _root; }
 const std::vector<std::string> &Server::getServerNames() const { return _server_names; }
 const std::map<int, std::string> &Server::getErrorPages() const { return _error_pages; }
 const std::vector<Location*> &Server::getLocations() const { return _locations; }
-const std::vector<std::string> &Server::getRedirections() const { return _redirections; }const unsigned int &Server::getListen() const { return _listen; }
+const unsigned int &Server::getListen() const { return _listen; }
 size_t Server::getClientMaxBodySize() const { return _client_max_body_size; }
+const std::map<std::string, std::string> &Server::getRedirections() const { return _redirections; }
 
 std::ostream& operator<<(std::ostream& os, const Server& server)
 {
@@ -46,14 +47,11 @@ std::ostream& operator<<(std::ostream& os, const Server& server)
     os << "\n";
 
     os << "  redirection: ";
-    for (size_t i = 0; i < server.getRedirections().size(); ++i)
+    for (std::map<std::string, std::string>::const_iterator it = server.getRedirections().begin(); it != server.getRedirections().end(); ++it)
     {
-        os << server.getRedirections()[i];
-        if (i + 1 < server.getRedirections().size())
-            os << ", ";
+        os << "[" << it->first << "]=" << it->second << " ";
     }
     os << "\n";
-
     
     os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
 
@@ -76,7 +74,16 @@ std::ostream& operator<<(std::ostream& os, const Server& server)
         if (locs[i])
         {
             os << "      path: " << locs[i]->getPath() << "\n";
-            os << "      index: " << locs[i]->getIndex() << "\n";
+
+            os << "      index: ";
+            const std::vector<std::string> &index = locs[i]->getIndex();
+            for (size_t i = 0; i < index.size(); ++i)
+            {
+                os << index[i];
+                if (i + 1 < index.size())
+                    os << ", ";
+            }
+            os << "\n";
 
             os << "      methods: ";
             const std::vector<std::string> &methods = locs[i]->getMethods();
@@ -89,12 +96,9 @@ std::ostream& operator<<(std::ostream& os, const Server& server)
             os << "\n";
 
             os << "      redirection: ";
-            const std::vector<std::string> &reds = locs[i]->getRedirections();
-            for (size_t r = 0; r < reds.size(); ++r)
+            for (std::map<std::string, std::string>::const_iterator it = locs[i]->getRedirections().begin(); it != locs[i]->getRedirections().end(); ++it)
             {
-                os << reds[r];
-                if (r + 1 < reds.size())
-                    os << ", ";
+                os << "[" << it->first << "]=" << it->second << " ";
             }
             os << "\n";
 

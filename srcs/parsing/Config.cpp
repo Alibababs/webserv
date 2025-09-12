@@ -1,12 +1,12 @@
 #include "../main.hpp"
-#include "Server.hpp"
-#include "Location.hpp"
+#include "../Server.hpp"
+#include "../Location.hpp"
 
 static void checkExtension(const std::string& path)
 {
     size_t size = path.size();
     if (size <= 5 || path.substr(size - 5) != ".conf")
-        throw std::invalid_argument("Error with configuration file: bad extension");
+        throw std::invalid_argument("Error with configuration file: invalid extension");
 }
 
 static std::string getContent(const std::string &path)
@@ -76,19 +76,14 @@ static std::string createBlock(const std::string& content, size_t& i)
     return (content.substr(start, i - start));
 }
 
-static std::string stripSemicolon(const std::string& value)
-{
-    if (!value.empty() && value[value.size() - 1] == ';')
-        return value.substr(0, value.size() - 1);
-    return value;
-}
-
 static void checkSemicolon(const std::string& value)
 {
-    size_t i = value.size() - 1;
-    
-    if (value[i] != ';')
-        throw std::invalid_argument("Error in configuration file: missing ';'");
+    size_t i = value.size();
+
+    while (i > 0 && isspace(value[i - 1]))
+        i--;
+    if (i == 0 || value[i - 1] != ';')
+        throw std::invalid_argument("Error in configuration file: missing semicolon");
 }
 
 static void parseRoot(Server* server, const std::string& value)
@@ -115,7 +110,34 @@ template <typename T>
 static void parseRedirection(T* block, const std::string& value)
 {
     checkSemicolon(value);
-    std::string redirection;
+    size_t i = 0;
+    std::string key;
+    std::string val;
+    size_t start;
+
+    while (isspace(value[i]))
+        i++;
+    start = i;
+    while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    key = value.substr(start, i - start);
+    while (isspace(value[i]))
+        i++;
+    start = i;
+    while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    val = value.substr(start, i - start);
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';' || key.empty() || val.empty())
+        throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"redirection\" directive");
+    block->setRedirections(key, val);
+}
+
+static void parseIndex(Location* location, const std::string& value)
+{
+    checkSemicolon(value);
+    std::string index;
     size_t i = 0;
 
 	while (i < value.size() - 1)
@@ -123,21 +145,11 @@ static void parseRedirection(T* block, const std::string& value)
         while (isspace(value[i]))
 		    i++;
 		size_t start = i;
-		while (i < value.size() - 1)
+		while (i < value.size() - 1 && !isspace(value[i]))
 			i++;
-        while (isspace(value[i]))
-            i--;
-		redirection = value.substr(start, i - start);
-		block->setRedirection(redirection);
+		index = value.substr(start, i - start);
+		location->setIndex(index);
 	}
-}
-
-static void parseIndex(Location* location, const std::string& value)
-{
-    std::istringstream iss(value);
-    std::string index;
-    while (iss >> index)
-        location->setIndex(stripSemicolon(index));
 }
 
 static void parseListen(Server* server, const std::string& value)
@@ -154,7 +166,7 @@ static void parseListen(Server* server, const std::string& value)
         i++;
 	port = static_cast<unsigned int>(strtol((value.substr(start, i - start)).c_str(), NULL, 10));
 	if (port > 65535)
-		throw std::invalid_argument("Error in configuration file: bad listen");
+		throw std::invalid_argument("Error in configuration file: invalid argument in \"listen\" directive");
     while (isspace(value[i]))
         i++;
     if (value[i] != ';')
@@ -182,36 +194,97 @@ static void parseServerName(Server* server, const std::string& value)
 
 static void parseMethods(Location* location, const std::string& value)
 {
-    std::istringstream iss(value);
+    checkSemicolon(value);
     std::string method;
-    while (iss >> method)
-        location->setMethod(stripSemicolon(method));
+    size_t i = 0;
+
+	while (i < value.size() - 1)
+	{
+        while (isspace(value[i]))
+		    i++;
+		size_t start = i;
+		while (i < value.size() - 1 && !isspace(value[i]))
+			i++;
+		method = value.substr(start, i - start);
+        if (method != "GET" && method != "POST" && method != "DELETE")
+            throw std::invalid_argument("Error in configuration file: invalid argument in \"methods\" directive");
+		location->setMethods(method);
+	}
 }
 
 static void parseErrorPage(Server* server, const std::string& value)
 {
-    std::istringstream iss(value);
-    int code;
-    std::string path;
-    iss >> code >> path;
-    server->setErrorPage(code, stripSemicolon(path));
+    checkSemicolon(value);
+    size_t i = 0;
+    int key;
+    std::string val;
+    size_t start;
+
+    while (isspace(value[i]))
+        i++;
+    start = i;
+    while (i < value.size() && !isspace(value[i]) && value[i] != ';' && isdigit(value[i]))
+        i++;
+    key = static_cast<int>(strtol((value.substr(start, i - start)).c_str(), NULL, 10));
+    if (key < 300 || key > 599)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"error_page\" directive");
+    while (isspace(value[i]))
+        i++;
+    start = i;
+    while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    val = value.substr(start, i - start);
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';' || !key || val.empty())
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"redirection\" directive");
+    server->setErrorPage(key, val);
 }
 
 static void parseClientMaxBodySize(Server* server, const std::string& value)
 {
-    size_t size = static_cast<size_t>(std::atoi(stripSemicolon(value).c_str()));
-    server->setClientMaxBodySize(size);
+    checkSemicolon(value);
+    size_t maxbodysize;
+    size_t start;
+    size_t i = 0;
+
+	while (isspace(value[i]))
+		i++;
+	start = i;
+	while (i < value.size() && !isspace(value[i]) && value[i] != ';' && isdigit(value[i]))
+        i++;
+	maxbodysize = static_cast<size_t>(strtoll((value.substr(start, i - start)).c_str(), NULL, 10));
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';')
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"client_max_body_size\" directive");
+    server->setClientMaxBodySize(maxbodysize);
 }
 
 static void parseAutoindex(Location* location, const std::string& value)
 {
-    std::string val = stripSemicolon(value);
-    if (val == "on")
+    checkSemicolon(value);
+    size_t i = 0;
+    size_t start = 0;
+    std::string autoindex;
+
+	while (isspace(value[i]))
+		i++;
+	start = i;
+	while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    autoindex = value.substr(start, i - start);
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';')
+        throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"autoindex\" directive");
+    if (autoindex == "on")
         location->setAutoindex(true);
-    else if (val == "off")
+    else if (autoindex == "off")
         location->setAutoindex(false);
     else
-        throw std::invalid_argument("Error in configuration file: autoindex must be 'on' or 'off'");
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"autoindex\" directive");
+
 }
 
 Location* createLocation(const std::string& block)
@@ -245,7 +318,7 @@ Location* createLocation(const std::string& block)
         else if (key == "redirection")
             parseRedirection(location, value);
         else
-            throw std::invalid_argument("Error in configuration file: unknown directive in location block: " + key);
+            throw std::invalid_argument("Error in configuration file: unknown directive in location block: \"" + key + "\"");
     }
     return location;
 }
@@ -299,7 +372,7 @@ Server* createServer(const std::string& block)
         else if (key == "redirection")
             parseRedirection(server, value);
         else
-            throw std::invalid_argument("Error in configuration file: unknown directive in server block \"" + key + "\"");
+            throw std::invalid_argument("Error in configuration file: unknown directive in server block: \"" + key + "\"");
     }
     return server;
 }
@@ -311,10 +384,13 @@ void parsing(const std::string& path, std::vector<Server*>& servers)
     content = removeComment(content);
     checkBrackets(content);
 
-    for (size_t i = 0; i < content.size(); )
+    size_t i = 0;
+    while (i < content.size())
     {
         while (i < content.size() && isspace(content[i]))
             i++;
+        if (i >= content.size())
+            break;
         if (content.compare(i, 6, "server") == 0)
         {
             i += 6;
