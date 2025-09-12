@@ -93,11 +93,13 @@ static void parseRoot(Server* server, const std::string& value)
     std::string root;
     size_t start = 0;
 
-	while (isspace(value[i]))
+	while (i < value.size() && isspace(value[i]))
 		i++;
 	start = i;
 	while (i < value.size() && !isspace(value[i]) && value[i] != ';')
         i++;
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"root\" directive");
     root = value.substr(start, i - start);
     while (isspace(value[i]))
         i++;
@@ -126,6 +128,8 @@ static void parseRedirection(T* block, const std::string& value)
     start = i;
     while (i < value.size() && !isspace(value[i]) && value[i] != ';')
         i++;
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"redirection\" directive");
     val = value.substr(start, i - start);
     while (isspace(value[i]))
         i++;
@@ -147,31 +151,57 @@ static void parseIndex(Location* location, const std::string& value)
 		size_t start = i;
 		while (i < value.size() - 1 && !isspace(value[i]))
 			i++;
-		index = value.substr(start, i - start);
+        if (start == i)
+            throw std::invalid_argument("Error in configuration file: invalid argument in \"index\" directive");
+        index = value.substr(start, i - start);
 		location->setIndex(index);
 	}
 }
 
-static void parseListen(Server* server, const std::string& value)
+static void parseHost(Server* server, const std::string& value)
+{
+    checkSemicolon(value);
+    size_t i = 0;
+    std::string host;
+    size_t start = 0;
+
+	while (i < value.size() && isspace(value[i]))
+		i++;
+	start = i;
+	while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"host\" directive");
+    host = value.substr(start, i - start);
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';')
+        throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"host\" directive");
+    server->setHost(host);
+}
+
+static void parsePort(Server* server, const std::string& value)
 {
     checkSemicolon(value);
     unsigned int port;
     size_t i = 0;
     size_t start;
 
-	while (isspace(value[i]))
+	while (i < value.size() && isspace(value[i]))
 		i++;
 	start = i;
-	while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+	while (i < value.size() && !isspace(value[i]) && value[i] != ';' && isdigit(value[i]))
         i++;
-	port = static_cast<unsigned int>(strtol((value.substr(start, i - start)).c_str(), NULL, 10));
-	if (port > 65535)
-		throw std::invalid_argument("Error in configuration file: invalid argument in \"listen\" directive");
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"port\" directive");
+    port = static_cast<unsigned int>(strtol((value.substr(start, i - start)).c_str(), NULL, 10));
+    if (port > 65535)
+	    throw std::invalid_argument("Error in configuration file: invalid argument in \"port\" directive");
     while (isspace(value[i]))
         i++;
     if (value[i] != ';')
-        throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"listen\" directive");
-    server->setListen(port);
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"port\" directive");
+    server->setPort(port);
 }
 
 static void parseServerName(Server* server, const std::string& value)
@@ -187,6 +217,8 @@ static void parseServerName(Server* server, const std::string& value)
 		size_t start = i;
 		while (i < value.size() - 1 && !isspace(value[i]))
 			i++;
+        if (start == i)
+            throw std::invalid_argument("Error in configuration file: invalid argument in \"server_name\" directive");
 		server_name = value.substr(start, i - start);
 		server->setServerName(server_name);
 	}
@@ -205,6 +237,8 @@ static void parseMethods(Location* location, const std::string& value)
 		size_t start = i;
 		while (i < value.size() - 1 && !isspace(value[i]))
 			i++;
+        if (start == i)
+            throw std::invalid_argument("Error in configuration file: invalid argument in \"methods\" directive");
 		method = value.substr(start, i - start);
         if (method != "GET" && method != "POST" && method != "DELETE")
             throw std::invalid_argument("Error in configuration file: invalid argument in \"methods\" directive");
@@ -220,7 +254,7 @@ static void parseErrorPage(Server* server, const std::string& value)
     std::string val;
     size_t start;
 
-    while (isspace(value[i]))
+    while (i < value.size() && isspace(value[i]))
         i++;
     start = i;
     while (i < value.size() && !isspace(value[i]) && value[i] != ';' && isdigit(value[i]))
@@ -233,6 +267,8 @@ static void parseErrorPage(Server* server, const std::string& value)
     start = i;
     while (i < value.size() && !isspace(value[i]) && value[i] != ';')
         i++;
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"error_page\" directive");
     val = value.substr(start, i - start);
     while (isspace(value[i]))
         i++;
@@ -253,7 +289,9 @@ static void parseClientMaxBodySize(Server* server, const std::string& value)
 	start = i;
 	while (i < value.size() && !isspace(value[i]) && value[i] != ';' && isdigit(value[i]))
         i++;
-	maxbodysize = static_cast<size_t>(strtoll((value.substr(start, i - start)).c_str(), NULL, 10));
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"client_max_body_size\" directive");
+    maxbodysize = static_cast<size_t>(strtoll((value.substr(start, i - start)).c_str(), NULL, 10));
     while (isspace(value[i]))
         i++;
     if (value[i] != ';')
@@ -273,6 +311,8 @@ static void parseAutoindex(Location* location, const std::string& value)
 	start = i;
 	while (i < value.size() && !isspace(value[i]) && value[i] != ';')
         i++;
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"autoindex\" directive");
     autoindex = value.substr(start, i - start);
     while (isspace(value[i]))
         i++;
@@ -361,8 +401,10 @@ Server* createServer(const std::string& block)
         std::string value = line.substr(directiveEnd + 1);
         if (key == "root")
             parseRoot(server, value);
-        else if (key == "listen")
-            parseListen(server, value);
+        else if (key == "port")
+            parsePort(server, value);
+        else if (key == "host")
+            parseHost(server, value);
         else if (key == "server_name")
             parseServerName(server, value);
         else if (key == "error_page")

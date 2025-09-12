@@ -14,7 +14,8 @@ Server::~Server()
 
 //Setter
 void Server::setRoot(const std::string &root) { _root = root; }
-void Server::setListen(unsigned int port) { _listen = port; }
+void Server::setPort(unsigned int port) { _port = port; }
+void Server::setHost(const std::string &host) { _host = host; }
 void Server::setServerName(const std::string &name) { _server_names.push_back(name);}
 void Server::setErrorPage(int code, const std::string &path) { _error_pages[code] = path; }
 void Server::setClientMaxBodySize(size_t size) { _client_max_body_size = size; }
@@ -26,7 +27,8 @@ const std::string &Server::getRoot() const { return _root; }
 const std::vector<std::string> &Server::getServerNames() const { return _server_names; }
 const std::map<int, std::string> &Server::getErrorPages() const { return _error_pages; }
 const std::vector<Location*> &Server::getLocations() const { return _locations; }
-const unsigned int &Server::getListen() const { return _listen; }
+const unsigned int &Server::getPort() const { return _port; }
+const std::string &Server::getHost() const { return _host; }
 size_t Server::getClientMaxBodySize() const { return _client_max_body_size; }
 const std::map<std::string, std::string> &Server::getRedirections() const { return _redirections; }
 
@@ -35,7 +37,8 @@ std::ostream& operator<<(std::ostream& os, const Server& server)
     os << "Server {\n";
 
     os << "  root: " << server.getRoot() << "\n";
-    os << "  listen: " << server.getListen() << "\n";
+    os << "  host: " << server.getHost() << "\n";
+    os << "  port: " << server.getPort() << "\n";
 
     os << "  server_names: ";
     for (size_t i = 0; i < server.getServerNames().size(); ++i)

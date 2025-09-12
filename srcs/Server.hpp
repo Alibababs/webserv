@@ -10,28 +10,31 @@ class Server
 {
     private:
         std::string _root;
+        std::string _host;
         std::map<std::string, std::string> _redirections;
         std::vector<std::string> _server_names;
         std::vector<Location*> _locations;
         std::map<int, std::string> _error_pages;
         size_t _client_max_body_size;
-        unsigned int _listen;
+        unsigned int _port;
     public:
         Server();
         ~Server();
 
         void setRoot(const std::string& root);
-        void setListen(unsigned int port);
+        void setPort(unsigned int port);
+        void setHost(const std::string& host);
         void setServerName(const std::string& name);
         void setErrorPage(int code, const std::string& path);
         void setClientMaxBodySize(size_t size);
         void setLocation(Location* location);
         void setRedirections(std::string& key, const std::string& value);
         void setIndex(const std::string& index);
-        void setMethod(const std::string& method);
+        void setMethods(const std::string& method);
         void setAutoindex(bool autoindex);
         
         const std::string &getRoot() const;
+        const std::string &getHost() const;
         const std::map<std::string, std::string> &getRedirections() const;
         const std::string &getIndex() const;
         const std::vector<std::string> &getServerNames() const;
@@ -39,7 +42,7 @@ class Server
         const std::vector<std::string> &getMethods() const;
         const std::map<int, std::string> &getErrorPages() const;
         bool getAutoindex() const;
-        const unsigned int &getListen() const;
+        const unsigned int &getPort() const;
         size_t getClientMaxBodySize() const;
 };
 
