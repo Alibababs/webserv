@@ -8,7 +8,6 @@
 #include <exception>
 #include <vector>
 #include <map>
-#include <algorithm>
 
 #include "Server.hpp"
 
