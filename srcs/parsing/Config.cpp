@@ -384,6 +384,12 @@ Server* createServer(const std::string& block)
             size_t start = i;
             while (i < block.size() && !isspace(block[i]) && block[i] != '{')
                 i++;
+            if (start == i)
+                throw std::invalid_argument("Error in configuration file: invalid argument in \"location\" directive");
+            while (i < block.size() && isspace(block[i]))
+                i++;
+            if (i >= block.size() || block[i] != '{')
+                throw std::invalid_argument("Error in configuration file: expected '{' after location path");
             std::string path = block.substr(start, i - start);
             Location* loc = createLocation(createBlock(block, i));
             loc->setPath(path);
