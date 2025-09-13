@@ -34,88 +34,140 @@ const std::string &Server::getHost() const { return _host; }
 size_t Server::getClientMaxBodySize() const { return _client_max_body_size; }
 const std::map<std::string, std::string> &Server::getRedirections() const { return _redirections; }
 
-std::ostream& operator<<(std::ostream& os, const Server& server)
+//Sockets
+int Server::getFd() const { return _fd; }
+
+void Server::initSockets()
 {
-    os << "Server {\n";
+    _fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (_fd < 0)
+        throw std::runtime_error("Error: socket creation failed");
 
-    os << "  root: " << server.getRoot() << "\n";
-    os << "  host: " << server.getHost() << "\n";
-    os << "  port: " << server.getPort() << "\n";
+    const int enable = 1;
+    if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)) < 0)
+        throw std::runtime_error("Error: setsockopt failed");
 
-    os << "  server_names: ";
-    for (size_t i = 0; i < server.getServerNames().size(); ++i)
+    struct sockaddr_in address;
+    memset(&address, 0, sizeof(address));
+    address.sin_family = AF_INET;
+    address.sin_port = htons(_port);
+    address.sin_addr.s_addr = INADDR_ANY;
+
+    if (bind(_fd, (struct sockaddr *)&address, sizeof(address)) < 0)
+        throw std::runtime_error("Error: bind failed");
+
+    if (listen(_fd, 10) < 0)
+        throw std::runtime_error("Error: listen failed");
+
+    // FIN DE initSockets le reste ici est juste pour tester la connection et m'aider pour la suite
+    int addrlen = sizeof(address);
+    int client_fd = accept(_fd, (struct sockaddr *)&address, (socklen_t*)&addrlen);
+    if (client_fd < 0)
     {
-        os << server.getServerNames()[i];
-        if (i + 1 < server.getServerNames().size())
-            os << " ";
-    }
-    os << "\n";
-
-    os << "  redirection: ";
-    for (std::map<std::string, std::string>::const_iterator it = server.getRedirections().begin(); it != server.getRedirections().end(); ++it)
-    {
-        os << "[" << it->first << "]=" << it->second << " ";
-    }
-    os << "\n";
-    
-    os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
-
-    os << "  error_pages: ";
-    for (std::map<int, std::string>::const_iterator it = server.getErrorPages().begin();
-         it != server.getErrorPages().end();
-         ++it)
-    {
-        os << "[" << it->first << "]=" << it->second << " ";
-    }
-    os << "\n";
-
-    os << "  locations (" << server.getLocations().size() << "):\n";
-    const std::vector<Location*> &locs = server.getLocations();
-
-    for (size_t i = 0; i < locs.size(); ++i)
-    {
-        os << "    - Location[" << i << "]\n";
-
-        if (locs[i])
-        {
-            os << "      path: " << locs[i]->getPath() << "\n";
-
-            os << "      index: ";
-            const std::vector<std::string> &index = locs[i]->getIndex();
-            for (size_t i = 0; i < index.size(); ++i)
-            {
-                os << index[i];
-                if (i + 1 < index.size())
-                    os << ", ";
-            }
-            os << "\n";
-
-            os << "      methods: ";
-            const std::vector<std::string> &methods = locs[i]->getMethods();
-            for (size_t m = 0; m < methods.size(); ++m)
-            {
-                os << methods[m];
-                if (m + 1 < methods.size())
-                    os << ", ";
-            }
-            os << "\n";
-
-            os << "      redirection: ";
-            for (std::map<std::string, std::string>::const_iterator it = locs[i]->getRedirections().begin(); it != locs[i]->getRedirections().end(); ++it)
-            {
-                os << "[" << it->first << "]=" << it->second << " ";
-            }
-            os << "\n";
-
-            os << "      autoindex: ";
-            if (locs[i]->getAutoindex())
-                os << "on";
-            else
-                os << "off";
-            os << "\n";
-        }
+        throw std::runtime_error("Error: accept failed");
     }
 
-    os << "}\n";
-    return os;
+    char buffer[BUFFER_SIZE];
+    if (read(client_fd, buffer, BUFFER_SIZE) < 0)
+    {
+        throw std::runtime_error("Error: read failed");
+    }
+
+    std::cout << buffer << "\n";
 }
+
+
+
+
+
+
+
+
+
+
+
+// std::ostream& operator<<(std::ostream& os, const Server& server)
+// {
+//     os << "Server {\n";
+
+//     os << "  root: " << server.getRoot() << "\n";
+//     os << "  host: " << server.getHost() << "\n";
+//     os << "  port: " << server.getPort() << "\n";
+
+//     os << "  server_names: ";
+//     for (size_t i = 0; i < server.getServerNames().size(); ++i)
+//     {
+//         os << server.getServerNames()[i];
+//         if (i + 1 < server.getServerNames().size())
+//             os << " ";
+//     }
+//     os << "\n";
+
+//     os << "  redirection: ";
+//     for (std::map<std::string, std::string>::const_iterator it = server.getRedirections().begin(); it != server.getRedirections().end(); ++it)
+//     {
+//         os << "[" << it->first << "]=" << it->second << " ";
+//     }
+//     os << "\n";
+    
+//     os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
+
+//     os << "  error_pages: ";
+//     for (std::map<int, std::string>::const_iterator it = server.getErrorPages().begin();
+//          it != server.getErrorPages().end();
+//          ++it)
+//     {
+//         os << "[" << it->first << "]=" << it->second << " ";
+//     }
+//     os << "\n";
+
+//     os << "  locations (" << server.getLocations().size() << "):\n";
+//     const std::vector<Location*> &locs = server.getLocations();
+
+//     for (size_t i = 0; i < locs.size(); ++i)
+//     {
+//         os << "    - Location[" << i << "]\n";
+
+//         if (locs[i])
+//         {
+//             os << "      path: " << locs[i]->getPath() << "\n";
+
+//             os << "      index: ";
+//             const std::vector<std::string> &index = locs[i]->getIndex();
+//             for (size_t i = 0; i < index.size(); ++i)
+//             {
+//                 os << index[i];
+//                 if (i + 1 < index.size())
+//                     os << ", ";
+//             }
+//             os << "\n";
+
+//             os << "      methods: ";
+//             const std::vector<std::string> &methods = locs[i]->getMethods();
+//             for (size_t m = 0; m < methods.size(); ++m)
+//             {
+//                 os << methods[m];
+//                 if (m + 1 < methods.size())
+//                     os << ", ";
+//             }
+//             os << "\n";
+
+//             os << "      redirection: ";
+//             for (std::map<std::string, std::string>::const_iterator it = locs[i]->getRedirections().begin(); it != locs[i]->getRedirections().end(); ++it)
+//             {
+//                 os << "[" << it->first << "]=" << it->second << " ";
+//             }
+//             os << "\n";
+
+//             os << "      autoindex: ";
+//             if (locs[i]->getAutoindex())
+//                 os << "on";
+//             else
+//                 os << "off";
+//             os << "\n";
+//         }
+//     }
+
+//     os << "}\n";
+//     return os;
+// }

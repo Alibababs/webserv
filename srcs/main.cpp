@@ -10,9 +10,16 @@ int main(int argc, char **argv)
 
             parsing(argv[1], servers);
 
+            // for (size_t i = 0; i < servers.size(); i++)
+            // {
+            //     servers[i]->initSockets();
+            // }
+
+            servers[0]->initSockets();
+
             for (size_t i = 0; i < servers.size(); i++)
             {
-                std::cout << *(servers[i]);
+                // std::cout << *(servers[i]);
                 delete servers[i];
             }
         }

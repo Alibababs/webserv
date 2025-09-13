@@ -9,7 +9,14 @@
 #include <vector>
 #include <map>
 
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <cstring>
+
 #include "Server.hpp"
+
+#define BUFFER_SIZE 30000
 
 class Server;
 

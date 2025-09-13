@@ -17,6 +17,8 @@ class Server
         std::map<int, std::string> _error_pages;
         size_t _client_max_body_size;
         unsigned int _port;
+
+        int _fd;
     public:
         Server();
         ~Server();
@@ -44,6 +46,9 @@ class Server
         bool getAutoindex() const;
         const unsigned int &getPort() const;
         size_t getClientMaxBodySize() const;
+
+        int getFd() const;
+        void initSockets();
 };
 
 std::ostream& operator<<(std::ostream& os, const Server& server);
