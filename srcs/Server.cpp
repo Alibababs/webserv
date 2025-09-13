@@ -4,6 +4,8 @@ Server::Server()
 {
 	_root = "";
 	_client_max_body_size = 0;
+    _port = 80;
+    _host = "localhost";
 }
  
 Server::~Server()
