@@ -2,6 +2,7 @@
 
 Location::Location()
 {
+    _autoindex = false;
 }
  
 Location::~Location()
