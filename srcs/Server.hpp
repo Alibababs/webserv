@@ -23,6 +23,7 @@ class Server
         Server();
         ~Server();
 
+        // Setters
         void setRoot(const std::string& root);
         void setPort(unsigned int port);
         void setHost(const std::string& host);
@@ -35,6 +36,7 @@ class Server
         void setMethods(const std::string& method);
         void setAutoindex(bool autoindex);
         
+        // Getters
         const std::string &getRoot() const;
         const std::string &getHost() const;
         const std::map<std::string, std::string> &getRedirections() const;
@@ -47,8 +49,10 @@ class Server
         const unsigned int &getPort() const;
         size_t getClientMaxBodySize() const;
 
+        // Sockets
         int getFd() const;
         void initSockets();
+        static void setNonBlocking(int fd);
 };
 
 std::ostream& operator<<(std::ostream& os, const Server& server);

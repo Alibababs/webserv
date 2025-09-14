@@ -37,6 +37,15 @@ const std::map<std::string, std::string> &Server::getRedirections() const { retu
 //Sockets
 int Server::getFd() const { return _fd; }
 
+void Server::setNonBlocking(int fd)
+{
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags < 0)
+        throw std::runtime_error("Error: fcntl failed");
+    if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
+        throw std::runtime_error("Error: fcntl failed");
+}
+
 void Server::initSockets()
 {
     _fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -59,21 +68,7 @@ void Server::initSockets()
     if (listen(_fd, 10) < 0)
         throw std::runtime_error("Error: listen failed");
 
-    // FIN DE initSockets le reste ici est juste pour tester la connection et m'aider pour la suite
-    int addrlen = sizeof(address);
-    int client_fd = accept(_fd, (struct sockaddr *)&address, (socklen_t*)&addrlen);
-    if (client_fd < 0)
-    {
-        throw std::runtime_error("Error: accept failed");
-    }
-
-    char buffer[BUFFER_SIZE];
-    if (read(client_fd, buffer, BUFFER_SIZE) < 0)
-    {
-        throw std::runtime_error("Error: read failed");
-    }
-
-    std::cout << buffer << "\n";
+    setNonBlocking(_fd);
 }
 
 
