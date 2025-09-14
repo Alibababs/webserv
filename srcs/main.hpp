@@ -16,14 +16,15 @@
 #include <fcntl.h>
 #include <csignal>
 
-
 #include "Server.hpp"
-
-#define BUFFER_SIZE 30000
-#define MAX_EVENTS 10
-
 class Server;
 
-void parsing(const std::string &path, std::vector<Server*> &servers);
+#define MAX_EVENTS 10
+#define BUFFER_SIZE 4096
+
+extern volatile sig_atomic_t sigintSignal;
+
+void parsing(const std::string& path, std::vector<Server*>& servers);
+void handleSignal(int signal);
 
 #endif

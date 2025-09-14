@@ -12,9 +12,11 @@ CPP			= 	c++
 FLAGS		= 	-Wall -Werror -Wextra -std=c++98 -g3 -MMD
 
 SRC_FILES	=	main				\
-				parsing/Config		\
+				parsing/ParseConfig	\
 				Server				\
 				Location			\
+				WebServer			\
+				Epoll				\
 
 SRC_DIR		= 	./srcs/
 

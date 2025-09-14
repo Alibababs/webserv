@@ -69,9 +69,9 @@ void Server::initSockets()
         throw std::runtime_error("Error: listen failed");
 
     setNonBlocking(_fd);
+
+    std::cout << "Server listening on port " << _port << std::endl;
 }
-
-
 
 
 

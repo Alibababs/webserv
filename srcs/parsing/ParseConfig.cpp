@@ -324,7 +324,6 @@ static void parseAutoindex(Location* location, const std::string& value)
         location->setAutoindex(false);
     else
         throw std::invalid_argument("Error in configuration file: invalid argument in \"autoindex\" directive");
-
 }
 
 Location* createLocation(const std::string& block)
