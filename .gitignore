@@ -1,1 +1,19 @@
+# Fichiers objets et exécutables
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dylib
+
+# Dossiers de compilation
+/obj/
+
+# Fichiers temporaires de l'éditeur
+*~
+*.swp
+*.swo
+
+# Visual Studio
 .vscode/
