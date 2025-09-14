@@ -80,6 +80,12 @@ void WebServer::run()
                 else
                     _handleClientEvent(fd, _epoll);
             }
+            if (events[i].events & (EPOLLHUP | EPOLLERR))
+            {
+                _epoll.remove(fd);
+                close(fd);
+                std::cout << "Connection closed due to error" << std::endl;
+            }
         }
     }
 }
