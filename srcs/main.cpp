@@ -3,7 +3,7 @@
 
 volatile sig_atomic_t sigintSignal = 0;
 
-void handleSignal(int signal) 
+static void handleSignal(int signal) 
 {
     if (signal == SIGINT) 
     {
