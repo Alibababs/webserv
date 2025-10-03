@@ -45,6 +45,8 @@ void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
 	{
         buffer[bytesRead] = '\0';
 
+        std::cout << "Request received:\n" << buffer << std::endl; // Show request (delete later)
+
 		// HERE NEED PARSE REQUEST AND GENERATE RESPONSE (delete later this code)
         std::ifstream file("./file/index.html");
         if (!file.is_open())
@@ -60,12 +62,10 @@ void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
         responseStream << "Content-Type: text/html\r\n";
         responseStream << "Content-Length: " << body.size() << "\r\n";
         responseStream << "Connection: close\r\n";
-        responseStream << "\r\n"; // Fin des headers
+        responseStream << "\r\n";
         responseStream << body;
 
         std::string response = responseStream.str();
-
-        std::cout << "Request received:\n" << buffer << std::endl; // Show request (delete later)
 
         if (send(clientFd, response.c_str(), response.size(), 0) < 0)
             throw std::runtime_error("Error: send failed"); // Send response
