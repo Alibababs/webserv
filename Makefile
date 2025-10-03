@@ -9,7 +9,7 @@ NAME		= 	webserv
 
 CPP			= 	c++
 
-FLAGS		= 	-Wall -Werror -Wextra -std=c++98 -g3 -MMD
+FLAGS		= 	-Wall -Werror -Wextra -std=c++98 -g3 -MMD -I./includes/
 
 SRC_FILES	=	main				\
 				parsing/ParseConfig	\

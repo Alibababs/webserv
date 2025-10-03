@@ -1,6 +1,6 @@
-#include "../main.hpp"
-#include "../Server.hpp"
-#include "../Location.hpp"
+#include "../includes/main.hpp"
+#include "../includes/Server.hpp"
+#include "../includes/Location.hpp"
 
 static void checkExtension(const std::string& path)
 {
