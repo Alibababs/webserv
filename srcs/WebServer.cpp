@@ -6,7 +6,11 @@ WebServer::WebServer(const std::string &configFile)
     for (size_t i = 0; i < _servers.size(); i++) 
 	{
         _servers[i]->initSockets();
-        _epoll.add(_servers[i]->getFd(), EPOLLIN);
+        if (!_epoll.add(_servers[i]->getFd(), EPOLLIN))
+        {
+            std::cerr << "Failed to add server fd " << _servers[i]->getFd() 
+                      << " to epoll" << std::endl;
+        }
     }
 }
 
@@ -20,13 +24,19 @@ void WebServer::_handleNewConnection(Server* server, Epoll& epoll)
 {
     int clientFd = accept(server->getFd(), NULL, NULL);
     if (clientFd < 0)
-        throw std::runtime_error("Error: accept failed");
+    {
+        std::cerr << "Error: accept failed on port " << server->getPort() 
+                  << " (errno: " << errno << ")" << std::endl;
+        return;
+    }
 
     Server::setNonBlocking(clientFd);
-    epoll.add(clientFd, EPOLLIN);
-
-    std::cout << "Connection accepted on server port "
-              << server->getPort() << std::endl;
+    if (!epoll.add(clientFd, EPOLLIN))
+    {
+        std::cerr << "Failed to add client fd to epoll, closing connection" << std::endl;
+        close(clientFd);
+        return;
+    }
 }
 
 void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
@@ -34,23 +44,30 @@ void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
     char buffer[BUFFER_SIZE + 1];
     ssize_t bytesRead = recv(clientFd, buffer, BUFFER_SIZE, 0);
     if (bytesRead < 0)
-        throw std::runtime_error("Error: recv failed");
+    {
+        if (errno == EAGAIN || errno == EWOULDBLOCK)
+            return;
+        if (errno != ECONNRESET)
+            std::cerr << "Error: recv failed (errno: " << errno << ")" << std::endl;
+        epoll.remove(clientFd);
+        close(clientFd);
+        return;
+    }
     else if (bytesRead == 0) 
 	{
         epoll.remove(clientFd);
         close(clientFd);
-        std::cout << "Connection closed" << std::endl;
     }
     else 
 	{
         buffer[bytesRead] = '\0';
 
-        std::cout << "Request received:\n" << buffer << std::endl; // Show request (delete later)
+        // std::cout << "Request received:\n" << buffer << std::endl; // Show request (delete later)
 
 		// HERE NEED PARSE REQUEST AND GENERATE RESPONSE (delete later this code)
         std::ifstream file("./file/index.html");
         if (!file.is_open())
-            throw std::runtime_error("Error: cannot open index.html");
+            throw std::runtime_error("Error: could not open index.html"); // error 404 here?
 
         std::stringstream contentStream;
         contentStream << file.rdbuf();
@@ -67,8 +84,14 @@ void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
 
         std::string response = responseStream.str();
 
-        if (send(clientFd, response.c_str(), response.size(), 0) < 0)
-            throw std::runtime_error("Error: send failed"); // Send response
+        ssize_t bytesSent = send(clientFd, response.c_str(), response.size(), 0);
+        if (bytesSent < 0)
+        {
+            std::cerr << "Error: send failed (errno: " << errno << ")" << std::endl;
+            epoll.remove(clientFd);
+            close(clientFd);
+            return;
+        }
     }
 }
 
@@ -78,6 +101,12 @@ void WebServer::run()
     while (!sigintSignal) 
 	{
         int n = _epoll.wait(events, MAX_EVENTS);
+        if (n < 0)
+        {
+            if (errno != EINTR)
+                std::cerr << "epoll_wait failed, continuing..." << std::endl;
+            continue;
+        }
         for (int i = 0; i < n; i++) 
 		{
             int fd = events[i].data.fd;
@@ -104,7 +133,6 @@ void WebServer::run()
             {
                 _epoll.remove(fd);
                 close(fd);
-                std::cout << "Connection closed due to error" << std::endl;
             }
         }
     }

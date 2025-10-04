@@ -13,8 +13,8 @@ class Epoll
 
     	int getFd() const;
 
-    	void add(int fd, uint32_t events);
-    	void remove(int fd);
+    	bool add(int fd, uint32_t events);
+    	bool remove(int fd);
     	int wait(struct epoll_event *events, int maxEvents, int timeout = -1);
 };
 

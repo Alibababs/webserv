@@ -15,25 +15,40 @@ Epoll::~Epoll()
 
 int Epoll::getFd() const { return _fd; }
 
-void Epoll::add(int fd, uint32_t events) 
+bool Epoll::add(int fd, uint32_t events) 
 {
     struct epoll_event event;
     event.data.fd = fd;
     event.events = events;
     if (epoll_ctl(_fd, EPOLL_CTL_ADD, fd, &event) < 0)
-        throw std::runtime_error("Error: epoll_ctl failed");
+    {
+        std::cerr << "Error: epoll_ctl ADD failed for fd " << fd 
+                  << " (errno: " << errno << ")" << std::endl;
+        return false;
+    }
+    return true;
 }
 
-void Epoll::remove(int fd) 
+bool Epoll::remove(int fd) 
 {
     if (epoll_ctl(_fd, EPOLL_CTL_DEL, fd, NULL) < 0)
-        throw std::runtime_error("Error: epoll_ctl failed");
+    {
+        if (errno != EBADF)
+            std::cerr << "Error: epoll_ctl DEL failed for fd " << fd 
+                      << " (errno: " << errno << ")" << std::endl;
+        return false;
+    }
+    return true;
 }
 
 int Epoll::wait(struct epoll_event *events, int maxEvents, int timeout) 
 {
     int n = epoll_wait(_fd, events, maxEvents, timeout);
     if (n < 0 && !sigintSignal)
-        throw std::runtime_error("Error: epoll_wait failed");
+    {
+        if (errno != EINTR)
+            std::cerr << "Error: epoll_wait failed (errno: " << errno << ")" << std::endl;
+        return -1;
+    }
     return n;
 }

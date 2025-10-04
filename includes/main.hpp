@@ -15,6 +15,7 @@
 #include <sys/epoll.h>
 #include <fcntl.h>
 #include <csignal>
+#include <cerrno>
 
 #include "Server.hpp"
 class Server;
