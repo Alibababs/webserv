@@ -33,9 +33,6 @@ public:
     void setClientMaxBodySize(size_t size);
     void setLocation(Location *location);
     void setRedirections(std::string &key, const std::string &value);
-    void setIndex(const std::string &index);
-    void setMethods(const std::string &method);
-    void setAutoindex(bool autoindex);
 
     // Getters
     const std::string &getRoot() const;
@@ -44,9 +41,7 @@ public:
     const std::string &getIndex() const;
     const std::vector<std::string> &getServerNames() const;
     const std::vector<Location *> &getLocations() const;
-    const std::vector<std::string> &getMethods() const;
     const std::map<int, std::string> &getErrorPages() const;
-    bool getAutoindex() const;
     const unsigned int &getPort() const;
     size_t getClientMaxBodySize() const;
 
