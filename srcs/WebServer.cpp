@@ -1,31 +1,31 @@
 #include "WebServer.hpp"
 
-WebServer::WebServer(const std::string &configFile) 
+WebServer::WebServer(const std::string &configFile)
 {
     parsing(configFile, _servers);
-    for (size_t i = 0; i < _servers.size(); i++) 
-	{
+    for (size_t i = 0; i < _servers.size(); i++)
+    {
         _servers[i]->initSockets();
         if (!_epoll.add(_servers[i]->getFd(), EPOLLIN))
         {
-            std::cerr << "Failed to add server fd " << _servers[i]->getFd() 
+            std::cerr << "Failed to add server fd " << _servers[i]->getFd()
                       << " to epoll" << std::endl;
         }
     }
 }
 
-WebServer::~WebServer() 
+WebServer::~WebServer()
 {
     for (size_t i = 0; i < _servers.size(); i++)
         delete _servers[i];
 }
 
-void WebServer::_handleNewConnection(Server* server, Epoll& epoll) 
+void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
 {
     int clientFd = accept(server->getFd(), NULL, NULL);
     if (clientFd < 0)
     {
-        std::cerr << "Error: accept failed on port " << server->getPort() 
+        std::cerr << "Error: accept failed on port " << server->getPort()
                   << " (errno: " << errno << ")" << std::endl;
         return;
     }
@@ -39,7 +39,7 @@ void WebServer::_handleNewConnection(Server* server, Epoll& epoll)
     }
 }
 
-void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
+void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
 {
     char buffer[BUFFER_SIZE + 1];
     ssize_t bytesRead = recv(clientFd, buffer, BUFFER_SIZE, 0);
@@ -53,18 +53,18 @@ void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
         close(clientFd);
         return;
     }
-    else if (bytesRead == 0) 
-	{
+    else if (bytesRead == 0)
+    {
         epoll.remove(clientFd);
         close(clientFd);
     }
-    else 
-	{
+    else
+    {
         buffer[bytesRead] = '\0';
 
         // std::cout << "Request received:\n" << buffer << std::endl; // Show request (delete later)
 
-		// HERE NEED PARSE REQUEST AND GENERATE RESPONSE (delete later this code)
+        // HERE NEED PARSE REQUEST AND GENERATE RESPONSE (delete later this code)
         std::ifstream file("./file/index.html");
         if (!file.is_open())
             throw std::runtime_error("Error: could not open index.html"); // error 404 here?
@@ -95,11 +95,11 @@ void WebServer::_handleClientEvent(int clientFd, Epoll& epoll)
     }
 }
 
-void WebServer::run() 
+void WebServer::run()
 {
     struct epoll_event events[MAX_EVENTS];
-    while (!sigintSignal) 
-	{
+    while (!sigintSignal)
+    {
         int n = _epoll.wait(events, MAX_EVENTS);
         if (n < 0)
         {
@@ -107,23 +107,23 @@ void WebServer::run()
                 std::cerr << "epoll_wait failed, continuing..." << std::endl;
             continue;
         }
-        for (int i = 0; i < n; i++) 
-		{
+        for (int i = 0; i < n; i++)
+        {
             int fd = events[i].data.fd;
             bool isServerSocket = false;
-            Server* server = NULL;
+            Server *server = NULL;
 
-            for (size_t j = 0; j < _servers.size(); j++) 
-			{
-                if (_servers[j]->getFd() == fd) 
-				{
+            for (size_t j = 0; j < _servers.size(); j++)
+            {
+                if (_servers[j]->getFd() == fd)
+                {
                     isServerSocket = true;
-					server = _servers[j];
+                    server = _servers[j];
                     break;
                 }
             }
-            if (events[i].events & EPOLLIN) 
-			{
+            if (events[i].events & EPOLLIN)
+            {
                 if (isServerSocket)
                     _handleNewConnection(server, _epoll);
                 else

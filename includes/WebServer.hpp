@@ -5,19 +5,20 @@
 #include "Epoll.hpp"
 #include "Server.hpp"
 
-class WebServer 
+class WebServer
 {
-	private:
-    	Epoll _epoll;
-    	std::vector<Server*> _servers;
+private:
+	Epoll _epoll;
+	std::vector<Server *> _servers;
 
-		void _handleNewConnection(Server* server, Epoll &epoll);
-    	void _handleClientEvent(int clientFd, Epoll &epoll);
-	public:
-    	WebServer(const std::string &configFile);
-    	~WebServer();
+	void _handleNewConnection(Server *server, Epoll &epoll);
+	void _handleClientEvent(int clientFd, Epoll &epoll);
 
-    	void run();
+public:
+	WebServer(const std::string &configFile);
+	~WebServer();
+
+	void run();
 };
 
 #endif

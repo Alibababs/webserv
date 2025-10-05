@@ -3,18 +3,19 @@
 
 volatile sig_atomic_t sigintSignal = 0;
 
-static void handleSignal(int signal) 
+static void handleSignal(int signal)
 {
-    if (signal == SIGINT) 
+    if (signal == SIGINT)
     {
-        std::cout << std::endl << "Shutting down server..." << std::endl;
+        std::cout << std::endl
+                  << "Shutting down server..." << std::endl;
         sigintSignal = 1;
     }
 }
 
-int main(int argc, char **argv) 
+int main(int argc, char **argv)
 {
-    try 
+    try
     {
         if (argc != 2)
             throw std::invalid_argument("Usage: ./webserv <config_file>");
@@ -24,7 +25,7 @@ int main(int argc, char **argv)
         WebServer server(argv[1]);
         server.run();
     }
-    catch (const std::exception &e) 
+    catch (const std::exception &e)
     {
         std::cerr << e.what() << '\n';
     }

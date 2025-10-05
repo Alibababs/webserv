@@ -2,39 +2,39 @@
 
 Server::Server()
 {
-	_root = "";
-	_client_max_body_size = 0;
+    _root = "";
+    _client_max_body_size = 0;
     _port = 80;
     _host = "localhost";
 }
- 
+
 Server::~Server()
 {
     for (size_t i = 0; i < _locations.size(); i++)
         delete _locations[i];
 }
 
-//Setter
+// Setter
 void Server::setRoot(const std::string &root) { _root = root; }
 void Server::setPort(unsigned int port) { _port = port; }
 void Server::setHost(const std::string &host) { _host = host; }
-void Server::setServerName(const std::string &name) { _server_names.push_back(name);}
+void Server::setServerName(const std::string &name) { _server_names.push_back(name); }
 void Server::setErrorPage(int code, const std::string &path) { _error_pages[code] = path; }
 void Server::setClientMaxBodySize(size_t size) { _client_max_body_size = size; }
-void Server::setLocation(Location* location) { _locations.push_back(location); }
-void Server::setRedirections(std::string& key, const std::string& value) { _redirections[key] = value; }
+void Server::setLocation(Location *location) { _locations.push_back(location); }
+void Server::setRedirections(std::string &key, const std::string &value) { _redirections[key] = value; }
 
-//Getter
+// Getter
 const std::string &Server::getRoot() const { return _root; }
 const std::vector<std::string> &Server::getServerNames() const { return _server_names; }
 const std::map<int, std::string> &Server::getErrorPages() const { return _error_pages; }
-const std::vector<Location*> &Server::getLocations() const { return _locations; }
+const std::vector<Location *> &Server::getLocations() const { return _locations; }
 const unsigned int &Server::getPort() const { return _port; }
 const std::string &Server::getHost() const { return _host; }
 size_t Server::getClientMaxBodySize() const { return _client_max_body_size; }
 const std::map<std::string, std::string> &Server::getRedirections() const { return _redirections; }
 
-//Sockets
+// Sockets
 int Server::getFd() const { return _fd; }
 
 void Server::setNonBlocking(int fd)
@@ -73,14 +73,6 @@ void Server::initSockets()
     std::cout << "Server listening on port " << _port << std::endl;
 }
 
-
-
-
-
-
-
-
-
 // std::ostream& operator<<(std::ostream& os, const Server& server)
 // {
 //     os << "Server {\n";
@@ -104,7 +96,7 @@ void Server::initSockets()
 //         os << "[" << it->first << "]=" << it->second << " ";
 //     }
 //     os << "\n";
-    
+
 //     os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
 
 //     os << "  error_pages: ";

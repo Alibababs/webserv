@@ -3,19 +3,20 @@
 
 #include "main.hpp"
 
-class Epoll 
+class Epoll
 {
-	private:
-    	int _fd;
-	public:
-    	Epoll();
-    	~Epoll();
+private:
+	int _fd;
 
-    	int getFd() const;
+public:
+	Epoll();
+	~Epoll();
 
-    	bool add(int fd, uint32_t events);
-    	bool remove(int fd);
-    	int wait(struct epoll_event *events, int maxEvents, int timeout = -1);
+	int getFd() const;
+
+	bool add(int fd, uint32_t events);
+	bool remove(int fd);
+	int wait(struct epoll_event *events, int maxEvents, int timeout = -1);
 };
 
 #endif
