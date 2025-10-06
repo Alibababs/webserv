@@ -25,8 +25,7 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
     int clientFd = accept(server->getFd(), NULL, NULL);
     if (clientFd < 0)
     {
-        std::cerr << "Error: accept failed on port " << server->getPort()
-                  << " (errno: " << errno << ")" << std::endl;
+        std::cerr << "Error: accept failed on port " << server->getPort() << std::endl;
         return;
     }
 
@@ -45,10 +44,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     ssize_t bytesRead = recv(clientFd, buffer, BUFFER_SIZE, 0);
     if (bytesRead < 0)
     {
-        if (errno == EAGAIN || errno == EWOULDBLOCK)
-            return;
-        if (errno != ECONNRESET)
-            std::cerr << "Error: recv failed (errno: " << errno << ")" << std::endl;
+        std::cerr << "Error: recv failed" << std::endl;
         epoll.remove(clientFd);
         close(clientFd);
         return;
@@ -87,7 +83,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         ssize_t bytesSent = send(clientFd, response.c_str(), response.size(), 0);
         if (bytesSent < 0)
         {
-            std::cerr << "Error: send failed (errno: " << errno << ")" << std::endl;
+            std::cerr << "Error: send failed" << std::endl;
             epoll.remove(clientFd);
             close(clientFd);
             return;
@@ -102,11 +98,7 @@ void WebServer::run()
     {
         int n = _epoll.wait(events, MAX_EVENTS);
         if (n < 0)
-        {
-            if (errno != EINTR)
-                std::cerr << "epoll_wait failed, continuing..." << std::endl;
             continue;
-        }
         for (int i = 0; i < n; i++)
         {
             int fd = events[i].data.fd;

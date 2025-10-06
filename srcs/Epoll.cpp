@@ -23,7 +23,7 @@ bool Epoll::add(int fd, uint32_t events)
     if (epoll_ctl(_fd, EPOLL_CTL_ADD, fd, &event) < 0)
     {
         std::cerr << "Error: epoll_ctl ADD failed for fd " << fd
-                  << " (errno: " << errno << ")" << std::endl;
+                  << "(" << strerror(errno) << ")" << std::endl;
         return false;
     }
     return true;
@@ -35,7 +35,7 @@ bool Epoll::remove(int fd)
     {
         if (errno != EBADF)
             std::cerr << "Error: epoll_ctl DEL failed for fd " << fd
-                      << " (errno: " << errno << ")" << std::endl;
+                      << "(" << strerror(errno) << ")" << std::endl;
         return false;
     }
     return true;
@@ -47,7 +47,8 @@ int Epoll::wait(struct epoll_event *events, int maxEvents, int timeout)
     if (n < 0 && !sigintSignal)
     {
         if (errno != EINTR)
-            std::cerr << "Error: epoll_wait failed (errno: " << errno << ")" << std::endl;
+            std::cerr << "Error: epoll_wait failed "
+                      << "(" << strerror(errno) << ")" << std::endl;
         return -1;
     }
     return n;
