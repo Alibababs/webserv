@@ -5,7 +5,7 @@ Request::Request(char *buffer)
 	std::string buff = buffer;
 
 	// Get first line (Method + Path + Protocol)
-	int i = buff.find_first_of("\r\n", 0);
+	size_t i = buff.find_first_of("\r\n", 0);
 	std::string fline = buff.substr(0, i);
 	std::istringstream iss(fline);
 	iss >> _method;
@@ -14,11 +14,9 @@ Request::Request(char *buffer)
 	i += 2;
 
 	// Store key-pairs header values into map
-	int l = buff.size();
-	l = buff.find_last_of("\r\n\r\n", l);
-	while (buff[i] != '\r' && i < l - 4)
+	while (i < buff.size() && buff[i] != '\r')
 	{
-		int j = i;
+		size_t j = i;
 		while (buff[i] != ':')
 			i++;
 		std::string key = buff.substr(j, i - j);
