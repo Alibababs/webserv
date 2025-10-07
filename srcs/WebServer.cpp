@@ -51,6 +51,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     }
     else if (bytesRead == 0)
     {
+        _clientRequests.erase(clientFd);
         epoll.remove(clientFd);
         close(clientFd);
     }
@@ -63,12 +64,14 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
                   << bufferStr << std::endl; // Show request (delete later)
 
         Request req(bufferStr);
+        _clientRequests.insert(std::make_pair(clientFd, req));
 
         if (bufferStr.find("\r\n\r\n") != std::string::npos)
         {
             if (!epoll.modify(clientFd, EPOLLOUT))
             {
                 std::cerr << "Failed to modify client fd to EPOLLOUT, closing connection" << std::endl;
+                _clientRequests.erase(clientFd);
                 epoll.remove(clientFd);
                 close(clientFd);
             }
@@ -79,30 +82,23 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
 
 void WebServer::_handleClientWrite(int clientFd, Epoll &epoll)
 {
-    // For now just HTML page but need better response
-    std::ifstream file("./file/index.html");
-    if (!file.is_open())
-        throw std::runtime_error("Error: could not open index.html"); // error 404 here?
+    if (_clientRequests.find(clientFd) == _clientRequests.end())
+    {
+        std::cerr << "Error: No request found for client" << std::endl;
+        epoll.remove(clientFd);
+        close(clientFd);
+        return;
+    }
 
-    std::stringstream contentStream;
-    contentStream << file.rdbuf();
-    std::string body = contentStream.str();
-    file.close();
+    Response response(_clientRequests.at(clientFd));
+    std::string responseStr = response.getResponse();
 
-    std::stringstream responseStream;
-    responseStream << "HTTP/1.1 200 OK\r\n";
-    responseStream << "Content-Type: text/html\r\n";
-    responseStream << "Content-Length: " << body.size() << "\r\n";
-    responseStream << "Connection: close\r\n";
-    responseStream << "\r\n";
-    responseStream << body;
-
-    std::string response = responseStream.str();
-
-    ssize_t bytesSent = send(clientFd, response.c_str(), response.size(), 0);
+    ssize_t bytesSent = send(clientFd, responseStr.c_str(), responseStr.length(), 0);
     if (bytesSent < 0)
-        std::cerr << "Error: send failed" << std::endl;
+        std::cerr << "Error: send failed for client" << std::endl;
+    // TODO : if send dont send everything create a buffer ? if (bytesSent < reponseStr.size())
 
+    _clientRequests.erase(clientFd);
     epoll.remove(clientFd);
     close(clientFd);
 }
@@ -143,6 +139,7 @@ void WebServer::run()
             }
             else if (events[i].events & (EPOLLHUP | EPOLLERR))
             {
+                _clientRequests.erase(fd);
                 _epoll.remove(fd);
                 close(fd);
             }

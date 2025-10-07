@@ -12,7 +12,7 @@ const std::string &Request::getPath() const { return _path; }
 const std::string &Request::getProtocol() const { return _protocol; }
 const std::map<std::string, std::string> &Request::getHeaders() const { return _headers; }
 
-static void toLower(std::string &str)
+static void strTolower(std::string &str)
 {
 	for (size_t i = 0; i < str.size(); i++)
 		str[i] = std::tolower(str[i]);
@@ -39,8 +39,8 @@ void Request::_parseRequest(const std::string &buffer)
 		j = i;
 		i = buffer.find_first_of("\r\n", j);
 		std::string value = buffer.substr(j, i - j);
-		toLower(key);
-		toLower(value);
+		strTolower(key);
+		strTolower(value);
 		_headers.insert(std::make_pair(key, value));
 		i += 2;
 	}

@@ -18,6 +18,7 @@ SRC_FILES	=	main				\
 				Location			\
 				WebServer			\
 				Epoll				\
+				Response			\
 
 SRC_DIR		= 	./srcs/
 

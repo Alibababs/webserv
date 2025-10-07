@@ -5,12 +5,14 @@
 #include "Epoll.hpp"
 #include "Server.hpp"
 #include "Request.hpp"
+#include "Response.hpp"
 
 class WebServer
 {
 private:
 	Epoll _epoll;
 	std::vector<Server *> _servers;
+	std::map<int, Request> _clientRequests;
 
 	void _handleNewConnection(Server *server, Epoll &epoll);
 	void _handleClientEvent(int clientFd, Epoll &epoll);

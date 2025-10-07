@@ -20,8 +20,9 @@
 #include "Server.hpp"
 class Server;
 
-#define MAX_EVENTS 10
+#define MAX_EVENTS 1024
 #define BUFFER_SIZE 4096
+#define TIMEOUT 10
 
 extern volatile sig_atomic_t sigintSignal;
 
