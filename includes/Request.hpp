@@ -12,9 +12,19 @@ private:
 	std::string _protocol;
 	std::map<std::string, std::string> _headers;
 
+	void _parseRequest(const std::string &buffer);
+
 public:
-	Request(char *buffer);
+	Request(const std::string &buffer);
 	~Request(void);
+
+	// Getter
+	const std::string &getMethod() const;
+	const std::string &getPath() const;
+	const std::string &getProtocol() const;
+	const std::map<std::string, std::string> &getHeaders() const;
 };
+
+std::ostream &operator<<(std::ostream &os, const Request &req);
 
 #endif

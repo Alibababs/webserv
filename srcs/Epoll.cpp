@@ -53,3 +53,17 @@ int Epoll::wait(struct epoll_event *events, int maxEvents, int timeout)
     }
     return n;
 }
+
+bool Epoll::modify(int fd, uint32_t events)
+{
+    struct epoll_event event;
+    event.data.fd = fd;
+    event.events = events;
+    if (epoll_ctl(_fd, EPOLL_CTL_MOD, fd, &event) < 0)
+    {
+        std::cerr << "Error: epoll_ctl MOD failed for fd " << fd
+                  << "(" << strerror(errno) << ")" << std::endl;
+        return false;
+    }
+    return true;
+}

@@ -1,38 +1,62 @@
 #include "../../includes/Request.hpp"
 
-Request::Request(char *buffer)
+Request::Request(const std::string &buffer)
 {
-	std::string buff = buffer;
+	_parseRequest(buffer);
+}
 
+Request::~Request(void) {};
+
+const std::string &Request::getMethod() const { return _method; }
+const std::string &Request::getPath() const { return _path; }
+const std::string &Request::getProtocol() const { return _protocol; }
+const std::map<std::string, std::string> &Request::getHeaders() const { return _headers; }
+
+static void toLower(std::string &str)
+{
+	for (size_t i = 0; i < str.size(); i++)
+		str[i] = std::tolower(str[i]);
+}
+
+void Request::_parseRequest(const std::string &buffer)
+{
 	// Get first line (Method + Path + Protocol)
-	size_t i = buff.find_first_of("\r\n", 0);
-	std::string fline = buff.substr(0, i);
+	size_t i = buffer.find_first_of("\r\n", 0);
+	std::string fline = buffer.substr(0, i);
 	std::istringstream iss(fline);
-	iss >> _method;
-	iss >> _path;
-	iss >> _protocol;
+	iss >> _method >> _path >> _protocol;
 	i += 2;
 
 	// Store key-pairs header values into map
-	while (i < buff.size() && buff[i] != '\r')
+	while (i < buffer.size() && buffer[i] != '\r')
 	{
 		size_t j = i;
-		while (buff[i] != ':')
+		while (buffer[i] != ':')
 			i++;
-		std::string key = buff.substr(j, i - j);
-		while (isspace(buff[i]) || buff[i] == ':')
+		std::string key = buffer.substr(j, i - j);
+		while (isspace(buffer[i]) || buffer[i] == ':')
 			i++;
 		j = i;
-		i = buff.find_first_of("\r\n", j);
-		std::string value = buff.substr(j, i - j);
+		i = buffer.find_first_of("\r\n", j);
+		std::string value = buffer.substr(j, i - j);
+		toLower(key);
+		toLower(value);
 		_headers.insert(std::make_pair(key, value));
 		i += 2;
 	}
 
-	for (std::map<std::string, std::string>::iterator it = _headers.begin(); it != _headers.end(); it++)
-	{
-		std::cout << "Key: [" << it->first << "] Value: [" << it->second << "]" << std::endl;
-	}
+	std::cout << "Parsed Request: " << std::endl
+			  << *this << std::endl; // Show parsed request (delete later)
 }
 
-Request::~Request(void) {};
+std::ostream &operator<<(std::ostream &os, const Request &req)
+{
+	os << "Method -> [" << req.getMethod() << "]" << std::endl
+	   << "Path -> [" << req.getPath() << "]" << std::endl
+	   << "Protocol -> [" << req.getProtocol() << "]" << std::endl;
+	for (std::map<std::string, std::string>::const_iterator it = req.getHeaders().begin(); it != req.getHeaders().end(); ++it)
+	{
+		os << "[" << it->first << "] -> [" << it->second << "]" << std::endl;
+	}
+	return os;
+}
