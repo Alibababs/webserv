@@ -58,36 +58,37 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     {
         buffer[bytesRead] = '\0';
 
-        // std::cout << "Request received:\n" << buffer << std::endl; // Show request (delete later)
+        std::cout << "Request received:\n" << buffer << std::endl; // Show request (delete later)
+		Request req(buffer);
 
-        // HERE NEED PARSE REQUEST AND GENERATE RESPONSE (delete later this code)
-        std::ifstream file("./file/index.html");
-        if (!file.is_open())
-            throw std::runtime_error("Error: could not open index.html"); // error 404 here?
+        // // HERE NEED PARSE REQUEST AND GENERATE RESPONSE (delete later this code)
+        // std::ifstream file("./file/index.html");
+        // if (!file.is_open())
+        //     throw std::runtime_error("Error: could not open index.html"); // error 404 here?
 
-        std::stringstream contentStream;
-        contentStream << file.rdbuf();
-        std::string body = contentStream.str();
-        file.close();
+        // std::stringstream contentStream;
+        // contentStream << file.rdbuf();
+        // std::string body = contentStream.str();
+        // file.close();
 
-        std::stringstream responseStream;
-        responseStream << "HTTP/1.1 200 OK\r\n";
-        responseStream << "Content-Type: text/html\r\n";
-        responseStream << "Content-Length: " << body.size() << "\r\n";
-        responseStream << "Connection: close\r\n";
-        responseStream << "\r\n";
-        responseStream << body;
+        // std::stringstream responseStream;
+        // responseStream << "HTTP/1.1 200 OK\r\n";
+        // responseStream << "Content-Type: text/html\r\n";
+        // responseStream << "Content-Length: " << body.size() << "\r\n";
+        // responseStream << "Connection: close\r\n";
+        // responseStream << "\r\n";
+        // responseStream << body;
 
-        std::string response = responseStream.str();
+        // std::string response = responseStream.str();
 
-        ssize_t bytesSent = send(clientFd, response.c_str(), response.size(), 0);
-        if (bytesSent < 0)
-        {
-            std::cerr << "Error: send failed" << std::endl;
-            epoll.remove(clientFd);
-            close(clientFd);
-            return;
-        }
+        // ssize_t bytesSent = send(clientFd, response.c_str(), response.size(), 0);
+        // if (bytesSent < 0)
+        // {
+        //     std::cerr << "Error: send failed" << std::endl;
+        //     epoll.remove(clientFd);
+        //     close(clientFd);
+        //     return;
+        // }
     }
 }
 

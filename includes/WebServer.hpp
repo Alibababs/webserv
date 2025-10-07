@@ -4,6 +4,7 @@
 #include "main.hpp"
 #include "Epoll.hpp"
 #include "Server.hpp"
+#include "Request.hpp"
 
 class WebServer
 {
