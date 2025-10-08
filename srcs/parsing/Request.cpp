@@ -3,6 +3,8 @@
 Request::Request(const std::string &buffer)
 {
 	_parseRequest(buffer);
+	if (_verifyRequest() == false)
+		std::cout << "INSERT BAD REQUEST PAGE HERE" << std::endl;
 }
 
 Request::~Request(void) {};
@@ -10,6 +12,7 @@ Request::~Request(void) {};
 const std::string &Request::getMethod() const { return _method; }
 const std::string &Request::getPath() const { return _path; }
 const std::string &Request::getProtocol() const { return _protocol; }
+const std::string &Request::getBody() const { return _body; }
 const std::map<std::string, std::string> &Request::getHeaders() const { return _headers; }
 
 static void strTolower(std::string &str)
@@ -45,8 +48,38 @@ void Request::_parseRequest(const std::string &buffer)
 		i += 2;
 	}
 
+	// Get request's body;
+	i += 2;
+	size_t j = i;
+	while (buffer[i++] != '\0')
+	;
+	_body = buffer.substr(j, i - j);
+
 	std::cout << "Parsed Request: " << std::endl
 			  << *this << std::endl; // Show parsed request (delete later)
+}
+
+bool	Request::_verifyRequest(void)
+{
+	//Check if content-length OR transfer-encoding exists --> if not, BAD_REQUEST
+	std::map<std::string, std::string>::iterator it;
+	it = _headers.find("content-length");
+
+	if (it != _headers.end()) //Compare content-length with body size
+	{
+		size_t				content_length;
+		std::stringstream	value(it->second);
+		value >> content_length;
+
+		if (content_length != _body.size())
+			return (false);
+		return (true);
+	}
+
+	it = _headers.find("transfer-encoding");
+	if (it != _headers.end()) //transfer-encoding is present
+		return (true);
+	return (false); //None of them is present, BAD REQUEST
 }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)
@@ -58,5 +91,6 @@ std::ostream &operator<<(std::ostream &os, const Request &req)
 	{
 		os << "[" << it->first << "] -> [" << it->second << "]" << std::endl;
 	}
+	os << "Body: {\n" << req.getBody() << "\n}" << std::endl;
 	return os;
 }

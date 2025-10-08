@@ -6,6 +6,7 @@ Response::Response(const Request &request)
 
 	std::string method = request.getMethod();
 
+	
 	//[+] Need to compare content-length with body size OR unchunk the request if Transfer-Encoding: chunked
 	if (method == "GET")
 		handleGetRequest(request);
@@ -91,3 +92,4 @@ void Response::sendErrorResponse(int statusCode)
 
 	_response = responseStream.str();
 }
+
