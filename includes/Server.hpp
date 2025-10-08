@@ -22,6 +22,7 @@ private:
 
 public:
     Server();
+    Server(const Server &other);
     ~Server();
 
     // Setters

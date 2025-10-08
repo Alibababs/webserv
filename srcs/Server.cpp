@@ -8,6 +8,26 @@ Server::Server()
     _host = "localhost";
 }
 
+Server::Server(const Server &other)
+{
+    _root = other._root;
+    _host = other._host;
+    _redirections = other._redirections;
+    _server_names = other._server_names;
+    _error_pages = other._error_pages;
+    _client_max_body_size = other._client_max_body_size;
+    _port = other._port;
+    _fd = other._fd;
+
+    for (std::vector<Location *>::const_iterator it = other._locations.begin(); it != other._locations.end(); it++)
+    {
+        if (*it)
+            _locations.push_back(new Location(**it));
+        else
+            _locations.push_back(NULL);
+    }
+}
+
 Server::~Server()
 {
     for (size_t i = 0; i < _locations.size(); i++)
@@ -77,6 +97,10 @@ Server &Server::operator=(const Server &rhs)
 {
 	if (this != &rhs)
 	{
+		// Libérer les anciennes locations pour éviter les fuites mémoire
+		for (size_t i = 0; i < _locations.size(); i++)
+			delete _locations[i];
+		
 		_root = rhs._root;
 		_host = rhs._host;
 		_redirections = rhs._redirections;
@@ -86,8 +110,14 @@ Server &Server::operator=(const Server &rhs)
 		_port = rhs._port;
 		_fd = rhs._fd;
 
-		for (std::vector<Location *>::iterator it = _locations.begin(); it != _locations.end(); it++)
-			_locations.push_back(*it);
+		_locations.clear();
+		for (std::vector<Location *>::const_iterator it = rhs._locations.begin(); it != rhs._locations.end(); ++it)
+		{
+			if (*it)
+				_locations.push_back(new Location(**it));
+			else
+				_locations.push_back(NULL);
+		}
 	}
 	return (*this);
 }

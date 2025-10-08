@@ -33,7 +33,7 @@ void Request::_findServer(const std::vector<Server *> &servers)
 	host = host.substr(start + 1, end - start);
 	for (size_t i = 0; i < servers.size(); i++)
 	{
-		if (servers[i]->getPort() == strtoul(host.c_str(), NULL, 10))
+		if (servers[i] && servers[i]->getPort() == strtoul(host.c_str(), NULL, 10))
 		{
 			_server = *servers[i];
 			break;
