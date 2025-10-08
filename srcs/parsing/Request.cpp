@@ -1,9 +1,9 @@
 #include "../../includes/Request.hpp"
 
-Request::Request(const std::string &buffer, const std::vector<Server *> &servers)
+Request::Request(const std::string &buffer, const Server *server)
 {
 	_parseRequest(buffer);
-	_findServer(servers);
+	_server = server;
 	if (_verifyContentLength() == false)
 		std::cout << "INSERT BAD REQUEST PAGE HERE" << std::endl;
 	// _verifyAllowedMethods();
@@ -16,29 +16,12 @@ const std::string &Request::getPath() const { return _path; }
 const std::string &Request::getProtocol() const { return _protocol; }
 const std::string &Request::getBody() const { return _body; }
 const std::map<std::string, std::string> &Request::getHeaders() const { return _headers; }
+const Server *Request::getServer() const { return _server; }
 
 static void strTolower(std::string &str)
 {
 	for (size_t i = 0; i < str.size(); i++)
 		str[i] = std::tolower(str[i]);
-}
-
-void Request::_findServer(const std::vector<Server *> &servers)
-{
-	std::map<std::string, std::string>::iterator it;
-	it = _headers.find("host");
-	std::string host = it->second;
-	size_t end = host.size();
-	size_t start = host.find_last_of(":");
-	host = host.substr(start + 1, end - start);
-	for (size_t i = 0; i < servers.size(); i++)
-	{
-		if (servers[i] && servers[i]->getPort() == strtoul(host.c_str(), NULL, 10))
-		{
-			_server = *servers[i];
-			break;
-		}
-	}
 }
 
 void Request::_parseRequest(const std::string &buffer)

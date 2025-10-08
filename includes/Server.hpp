@@ -17,12 +17,10 @@ private:
     std::map<int, std::string> _error_pages;
     size_t _client_max_body_size;
     unsigned int _port;
-
     int _fd;
 
 public:
     Server();
-    Server(const Server &other);
     ~Server();
 
     // Setters
@@ -49,10 +47,7 @@ public:
     // Sockets
     int getFd() const;
     void initSockets();
-    static void setNonBlocking(int fd);
-
-	//Operator overload
-	Server &operator=(const Server &rhs);
+    static void setNonBlocking(int fd);;
 };
 
 std::ostream &operator<<(std::ostream &os, const Server &server);

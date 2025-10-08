@@ -36,6 +36,8 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
         close(clientFd);
         return;
     }
+
+    _clientFdToServer[clientFd] = server;
 }
 
 void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
@@ -47,6 +49,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         std::cerr << "Error: recv failed" << std::endl;
         epoll.remove(clientFd);
         close(clientFd);
+        _clientFdToServer.erase(clientFd);
         return;
     }
     else if (bytesRead == 0)
@@ -54,6 +57,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         _clientRequests.erase(clientFd);
         epoll.remove(clientFd);
         close(clientFd);
+        _clientFdToServer.erase(clientFd);
     }
     else
     {
@@ -63,7 +67,10 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         // std::cout << "Request received: " << std::endl
         //         << bufferStr << std::endl; // Show request (delete later)
 
-        Request req(bufferStr, _servers);
+        Server *server = NULL;
+        if (_clientFdToServer.find(clientFd) != _clientFdToServer.end())
+            server = _clientFdToServer[clientFd];
+        Request req(bufferStr, server);
         _clientRequests.insert(std::make_pair(clientFd, req));
 
         if (bufferStr.find("\r\n\r\n") != std::string::npos)
@@ -74,6 +81,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
                 _clientRequests.erase(clientFd);
                 epoll.remove(clientFd);
                 close(clientFd);
+                _clientFdToServer.erase(clientFd);
             }
             return;
         }
@@ -87,6 +95,7 @@ void WebServer::_handleClientWrite(int clientFd, Epoll &epoll)
         std::cerr << "Error: No request found for client" << std::endl;
         epoll.remove(clientFd);
         close(clientFd);
+        _clientFdToServer.erase(clientFd);
         return;
     }
 
@@ -101,6 +110,7 @@ void WebServer::_handleClientWrite(int clientFd, Epoll &epoll)
     _clientRequests.erase(clientFd);
     epoll.remove(clientFd);
     close(clientFd);
+    _clientFdToServer.erase(clientFd);
 }
 
 void WebServer::run()
@@ -142,6 +152,7 @@ void WebServer::run()
                 _clientRequests.erase(fd);
                 _epoll.remove(fd);
                 close(fd);
+                _clientFdToServer.erase(fd);
             }
         }
     }

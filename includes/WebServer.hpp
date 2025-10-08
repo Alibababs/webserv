@@ -13,6 +13,7 @@ private:
 	Epoll _epoll;
 	std::vector<Server *> _servers;
 	std::map<int, Request> _clientRequests;
+	std::map<int, Server *> _clientFdToServer;
 
 	void _handleNewConnection(Server *server, Epoll &epoll);
 	void _handleClientEvent(int clientFd, Epoll &epoll);
