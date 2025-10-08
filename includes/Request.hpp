@@ -11,6 +11,7 @@ private:
 	std::string _method; // GET / POST / DELETE
 	std::string _path;
 	std::string _protocol;
+	std::string _body;
 	std::map<std::string, std::string> _headers;
 	Server _server;
 
@@ -18,6 +19,7 @@ private:
 
 	void _parseRequest(const std::string &buffer);
 	void _findServer(const std::vector<Server *> servers);
+	bool _verifyRequest(void);
 
 public:
 	Request(const std::string &buffer, std::vector<Server *> servers);
@@ -27,6 +29,7 @@ public:
 	const std::string &getMethod() const;
 	const std::string &getPath() const;
 	const std::string &getProtocol() const;
+	const std::string &getBody() const;
 	const std::map<std::string, std::string> &getHeaders() const;
 };
 
