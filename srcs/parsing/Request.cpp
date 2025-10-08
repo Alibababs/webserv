@@ -3,9 +3,9 @@
 Request::Request(const std::string &buffer, std::vector<Server *> servers)
 {
 	_parseRequest(buffer);
+	_findServer(servers);
 	if (_verifyRequest() == false)
 		std::cout << "INSERT BAD REQUEST PAGE HERE" << std::endl;
-	_findServer(servers);
 }
 
 Request::~Request(void) {};
@@ -75,38 +75,8 @@ void Request::_parseRequest(const std::string &buffer)
 		;
 	_body = buffer.substr(j, i - j);
 
-	// Get request's body;
-	i += 2;
-	size_t j = i;
-	while (buffer[i++] != '\0')
-		;
-	_body = buffer.substr(j, i - j);
-
 	// std::cout << "Parsed Request: " << std::endl
 	// 		  << *this << std::endl; // Show parsed request (delete later)
-}
-
-bool Request::_verifyRequest(void)
-{
-	// Check if content-length OR transfer-encoding exists --> if not, BAD_REQUEST
-	std::map<std::string, std::string>::iterator it;
-	it = _headers.find("content-length");
-
-	if (it != _headers.end()) // Compare content-length with body size
-	{
-		size_t content_length;
-		std::stringstream value(it->second);
-		value >> content_length;
-
-		if (content_length != _body.size())
-			return (false);
-		return (true);
-	}
-
-	it = _headers.find("transfer-encoding");
-	if (it != _headers.end()) // transfer-encoding is present
-		return (true);
-	return (false); // None of them is present, BAD REQUEST
 }
 
 bool Request::_verifyRequest(void)
