@@ -49,6 +49,9 @@ public:
     int getFd() const;
     void initSockets();
     static void setNonBlocking(int fd);
+
+	//Operator overload
+	Server &operator=(const Server &rhs);
 };
 
 std::ostream &operator<<(std::ostream &os, const Server &server);
