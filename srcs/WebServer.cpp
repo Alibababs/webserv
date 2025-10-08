@@ -20,6 +20,13 @@ WebServer::~WebServer()
         delete _servers[i];
 }
 
+void WebServer::cleanClientFd(int clientFd)
+{
+    _epoll.remove(clientFd);
+    close(clientFd);
+    _clientFdToServer.erase(clientFd);
+}
+
 void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
 {
     int clientFd = accept(server->getFd(), NULL, NULL);
@@ -36,7 +43,6 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
         close(clientFd);
         return;
     }
-
     _clientFdToServer[clientFd] = server;
 }
 
@@ -47,18 +53,11 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     if (bytesRead < 0)
     {
         std::cerr << "Error: recv failed" << std::endl;
-        epoll.remove(clientFd);
-        close(clientFd);
-        _clientFdToServer.erase(clientFd);
+        cleanClientFd(clientFd);
         return;
     }
     else if (bytesRead == 0)
-    {
-        _clientRequests.erase(clientFd);
-        epoll.remove(clientFd);
-        close(clientFd);
-        _clientFdToServer.erase(clientFd);
-    }
+        cleanClientFd(clientFd);
     else
     {
         buffer[bytesRead] = '\0';
