@@ -73,7 +73,7 @@ void Server::initSockets()
     std::cout << "Server listening on port " << _port << std::endl;
 }
 
-Server	&Server::operator=(const Server &rhs)
+Server &Server::operator=(const Server &rhs)
 {
 	if (this != &rhs)
 	{

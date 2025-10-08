@@ -18,11 +18,11 @@ private:
 	// Server _server;
 
 	void _parseRequest(const std::string &buffer);
-	void _findServer(const std::vector<Server *> servers);
+	void _findServer(const std::vector<Server *> &servers);
 	bool _verifyRequest(void);
 
 public:
-	Request(const std::string &buffer, std::vector<Server *> servers);
+	Request(const std::string &buffer, const std::vector<Server *> &servers);
 	~Request(void);
 
 	// Getter
