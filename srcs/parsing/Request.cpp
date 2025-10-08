@@ -1,6 +1,6 @@
 #include "../../includes/Request.hpp"
 
-Request::Request(const std::string &buffer, std::vector<Server *> servers)
+Request::Request(const std::string &buffer, const std::vector<Server *> &servers)
 {
 	_parseRequest(buffer);
 	_findServer(servers);
@@ -22,7 +22,7 @@ static void strTolower(std::string &str)
 		str[i] = std::tolower(str[i]);
 }
 
-void Request::_findServer(const std::vector<Server *> servers)
+void Request::_findServer(const std::vector<Server *> &servers)
 {
 	std::map<std::string, std::string>::iterator it;
 	it = _headers.find("host");
@@ -34,8 +34,7 @@ void Request::_findServer(const std::vector<Server *> servers)
 	{
 		if (servers[i]->getPort() == strtoul(host.c_str(), NULL, 10))
 		{
-			std::cout << "WORKING" << std::endl;
-			_server = servers[i];
+			_server = *servers[i];
 			break;
 		}
 	}
