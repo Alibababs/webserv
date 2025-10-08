@@ -1,8 +1,9 @@
 #include "../../includes/Request.hpp"
 
-Request::Request(const std::string &buffer)
+Request::Request(const std::string &buffer, std::vector<Server *> servers)
 {
 	_parseRequest(buffer);
+	_findServer(servers);
 }
 
 Request::~Request(void) {};
@@ -16,6 +17,25 @@ static void strTolower(std::string &str)
 {
 	for (size_t i = 0; i < str.size(); i++)
 		str[i] = std::tolower(str[i]);
+}
+
+void Request::_findServer(const std::vector<Server *> servers)
+{
+	std::map<std::string, std::string>::iterator it;
+	it = _headers.find("host");
+	std::string host = it->second;
+	size_t end = host.size();
+	size_t start = host.find_last_of(":");
+	host = host.substr(start + 1, end - start);
+	for (size_t i = 0; i < servers.size(); i++)
+	{
+		if (servers[i]->getPort() == strtoul(host.c_str(), NULL, 10))
+		{
+			std::cout << "WORKING" << std::endl;
+			// _server = servers[i];
+			break;
+		}
+	}
 }
 
 void Request::_parseRequest(const std::string &buffer)
@@ -45,8 +65,8 @@ void Request::_parseRequest(const std::string &buffer)
 		i += 2;
 	}
 
-	std::cout << "Parsed Request: " << std::endl
-			  << *this << std::endl; // Show parsed request (delete later)
+	// std::cout << "Parsed Request: " << std::endl
+	// 		  << *this << std::endl; // Show parsed request (delete later)
 }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)

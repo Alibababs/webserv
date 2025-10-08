@@ -60,10 +60,10 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         buffer[bytesRead] = '\0';
         std::string bufferStr(buffer);
 
-        std::cout << "Request received: " << std::endl
-                  << bufferStr << std::endl; // Show request (delete later)
+        // std::cout << "Request received: " << std::endl
+        //         << bufferStr << std::endl; // Show request (delete later)
 
-        Request req(bufferStr);
+        Request req(bufferStr, _servers);
         _clientRequests.insert(std::make_pair(clientFd, req));
 
         if (bufferStr.find("\r\n\r\n") != std::string::npos)

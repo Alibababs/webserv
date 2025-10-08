@@ -2,7 +2,8 @@
 #define PARSE_REQUEST_HPP
 
 #include "../includes/main.hpp"
-#include <sstream>
+// #include "../includes/WebServer.hpp"
+// #include "../includes/Server.hpp"
 
 class Request
 {
@@ -11,11 +12,15 @@ private:
 	std::string _path;
 	std::string _protocol;
 	std::map<std::string, std::string> _headers;
+	Server _server;
+
+	// Server _server;
 
 	void _parseRequest(const std::string &buffer);
+	void _findServer(const std::vector<Server *> servers);
 
 public:
-	Request(const std::string &buffer);
+	Request(const std::string &buffer, std::vector<Server *> servers);
 	~Request(void);
 
 	// Getter

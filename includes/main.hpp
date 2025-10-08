@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <csignal>
 #include <cerrno>
+#include <sstream>
 
 #include "Server.hpp"
 class Server;
