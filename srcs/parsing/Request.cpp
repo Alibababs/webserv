@@ -35,7 +35,7 @@ void Request::_findServer(const std::vector<Server *> servers)
 		if (servers[i]->getPort() == strtoul(host.c_str(), NULL, 10))
 		{
 			std::cout << "WORKING" << std::endl;
-			_server = servers[i];
+			_server = *servers[i];
 			break;
 		}
 	}

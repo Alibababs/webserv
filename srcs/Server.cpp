@@ -81,11 +81,13 @@ Server	&Server::operator=(const Server &rhs)
 		_host = rhs._host;
 		_redirections = rhs._redirections;
 		_server_names = rhs._server_names;
-		_locations = rhs._locations;
 		_error_pages = rhs._error_pages;
 		_client_max_body_size = rhs._client_max_body_size;
 		_port = rhs._port;
 		_fd = rhs._fd;
+
+		for (std::vector<Location *>::iterator it = _locations.begin(); it != _locations.end(); it++)
+			_locations.push_back(*it);
 	}
 	return (*this);
 }
