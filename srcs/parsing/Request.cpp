@@ -4,8 +4,9 @@ Request::Request(const std::string &buffer, const std::vector<Server *> &servers
 {
 	_parseRequest(buffer);
 	_findServer(servers);
-	if (_verifyRequest() == false)
+	if (_verifyContentLength() == false)
 		std::cout << "INSERT BAD REQUEST PAGE HERE" << std::endl;
+	// _verifyAllowedMethods();
 }
 
 Request::~Request(void) {};
@@ -78,7 +79,7 @@ void Request::_parseRequest(const std::string &buffer)
 	// 		  << *this << std::endl; // Show parsed request (delete later)
 }
 
-bool Request::_verifyRequest(void)
+bool Request::_verifyContentLength(void)
 {
 	// Check if content-length OR transfer-encoding exists --> if not, BAD_REQUEST
 	std::map<std::string, std::string>::iterator it;
@@ -92,14 +93,36 @@ bool Request::_verifyRequest(void)
 
 		if (content_length != _body.size())
 			return (false);
-		return (true);
+		return(true);
 	}
-
-	it = _headers.find("transfer-encoding");
-	if (it != _headers.end()) // transfer-encoding is present
-		return (true);
-	return (false); // None of them is present, BAD REQUEST
+	return (false); // Didn't found compare-length header
 }
+
+// bool Request::_verifyAllowedMethods(void)
+// {
+// 	std::vector<Location *> locs = _server.getLocations();
+// 	std::cout << "Locs size: [" << locs.size() << "]" << std::endl;
+// 	for (size_t i = 0; i < locs.size(); i++)
+// 	{
+// 		std::cout << "PATH: [" << _path << "] LOCATION: [" << locs[i]->getPath() << "]" << std::endl;
+// 		if (_path.find(locs[i]->getPath()) == 0)
+// 		{
+// 			//Found location block
+// 			for (size_t j = 0; j < locs[i]->getMethods().size(); j++)
+// 			{
+// 				if (locs[i]->getMethods()[j] == _method)
+// 				{
+// 					std::cout << "REQUESTED METHOD FOOOOOOOOOOOOOUND" << std::endl;
+// 					return (true); //Requested method is authorized
+// 				}
+// 			}
+// 			//Requested method not found
+// 			std::cout << "REQUESTED METHOD NOT FOUND" << std::endl;
+// 		}
+// 	}
+// 	std::cout << "LOCATION BLOCK NOT FOUND" << std::endl;
+// 	return (false); //Didn't found location block
+// }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)
 {

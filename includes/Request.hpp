@@ -19,7 +19,8 @@ private:
 
 	void _parseRequest(const std::string &buffer);
 	void _findServer(const std::vector<Server *> &servers);
-	bool _verifyRequest(void);
+	bool _verifyContentLength(void);
+	// bool _verifyAllowedMethods(void);
 
 public:
 	Request(const std::string &buffer, const std::vector<Server *> &servers);
