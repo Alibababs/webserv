@@ -15,11 +15,11 @@ private:
 	std::map<int, Request> _clientRequests;
 	std::map<int, Server *> _clientFdToServer;
 
-	void cleanClientFd(int clientFd);
+	void _cleanClientFd(int clientFd);
 
 	void _handleNewConnection(Server *server, Epoll &epoll);
 	void _handleClientEvent(int clientFd, Epoll &epoll);
-	void _handleClientWrite(int clientFd, Epoll &epoll);
+	void _handleClientWrite(int clientFd);
 
 public:
 	WebServer(const std::string &configFile);

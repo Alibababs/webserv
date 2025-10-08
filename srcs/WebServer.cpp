@@ -20,11 +20,12 @@ WebServer::~WebServer()
         delete _servers[i];
 }
 
-void WebServer::cleanClientFd(int clientFd)
+void WebServer::_cleanClientFd(int clientFd)
 {
     _epoll.remove(clientFd);
     close(clientFd);
     _clientFdToServer.erase(clientFd);
+    _clientRequests.erase(clientFd);
 }
 
 void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
@@ -53,11 +54,11 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     if (bytesRead < 0)
     {
         std::cerr << "Error: recv failed" << std::endl;
-        cleanClientFd(clientFd);
+        _cleanClientFd(clientFd);
         return;
     }
     else if (bytesRead == 0)
-        cleanClientFd(clientFd);
+        _cleanClientFd(clientFd);
     else
     {
         buffer[bytesRead] = '\0';
@@ -77,24 +78,19 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
             if (!epoll.modify(clientFd, EPOLLOUT))
             {
                 std::cerr << "Failed to modify client fd to EPOLLOUT, closing connection" << std::endl;
-                _clientRequests.erase(clientFd);
-                epoll.remove(clientFd);
-                close(clientFd);
-                _clientFdToServer.erase(clientFd);
+                _cleanClientFd(clientFd);
             }
             return;
         }
     }
 }
 
-void WebServer::_handleClientWrite(int clientFd, Epoll &epoll)
+void WebServer::_handleClientWrite(int clientFd)
 {
     if (_clientRequests.find(clientFd) == _clientRequests.end())
     {
         std::cerr << "Error: No request found for client" << std::endl;
-        epoll.remove(clientFd);
-        close(clientFd);
-        _clientFdToServer.erase(clientFd);
+        _cleanClientFd(clientFd);
         return;
     }
 
@@ -106,10 +102,7 @@ void WebServer::_handleClientWrite(int clientFd, Epoll &epoll)
         std::cerr << "Error: send failed for client" << std::endl;
     // TODO : if send dont send everything create a buffer ? if (bytesSent < reponseStr.size())
 
-    _clientRequests.erase(clientFd);
-    epoll.remove(clientFd);
-    close(clientFd);
-    _clientFdToServer.erase(clientFd);
+    _cleanClientFd(clientFd);
 }
 
 void WebServer::run()
@@ -144,15 +137,10 @@ void WebServer::run()
             }
             else if (events[i].events & EPOLLOUT)
             {
-                _handleClientWrite(fd, _epoll);
+                _handleClientWrite(fd);
             }
             else if (events[i].events & (EPOLLHUP | EPOLLERR))
-            {
-                _clientRequests.erase(fd);
-                _epoll.remove(fd);
-                close(fd);
-                _clientFdToServer.erase(fd);
-            }
+                _cleanClientFd(fd);
         }
     }
 }
