@@ -97,11 +97,21 @@ void WebServer::_handleClientWrite(int clientFd)
     Response response(_clientRequests.at(clientFd));
     std::string responseStr = response.getResponse();
 
-    ssize_t bytesSent = send(clientFd, responseStr.c_str(), responseStr.length(), 0);
-    if (bytesSent < 0)
-        std::cerr << "Error: send failed for client" << std::endl;
-    // TODO : if send dont send everything create a buffer ? if (bytesSent < reponseStr.size())
-
+    ssize_t totalToSend = static_cast<ssize_t>(responseStr.size());
+    ssize_t totalSent = 0;
+    while (totalSent < totalToSend)
+    {
+        ssize_t bytesSent = send(clientFd,
+                                 responseStr.c_str() + totalSent,
+                                 static_cast<size_t>(totalToSend - totalSent),
+                                 0);
+        if (bytesSent <= 0)
+        {
+            std::cerr << "Error: send failed or connection closed for client" << std::endl;
+            break;
+        }
+        totalSent += bytesSent;
+    }
     _cleanClientFd(clientFd);
 }
 
