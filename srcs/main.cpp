@@ -17,12 +17,17 @@ int main(int argc, char **argv)
 {
     try
     {
-        if (argc != 2)
+        std::string confFile;
+        if (argc > 2)
             throw std::invalid_argument("Usage: ./webserv <config_file>");
+        else if (argc == 1)
+            confFile = "./default.conf";
+        else
+            confFile = argv[1];
 
         signal(SIGINT, handleSignal);
 
-        WebServer server(argv[1]);
+        WebServer server(confFile);
         server.run();
     }
     catch (const std::exception &e)
