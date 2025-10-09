@@ -24,8 +24,6 @@ void WebServer::_cleanClientFd(int clientFd)
 {
     _epoll.remove(clientFd);
     close(clientFd);
-    _clientFdToServer.erase(clientFd);
-    _clientRequests.erase(clientFd);
 }
 
 void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
@@ -44,33 +42,32 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
         close(clientFd);
         return;
     }
-    _clientFdToServer[clientFd] = server;
 }
 
-// static void strTolower(std::string &str)
-// {
-//     for (size_t i = 0; i < str.size(); i++)
-//         str[i] = std::tolower(str[i]);
-// }
+static void strTolower(std::string &str)
+{
+    for (size_t i = 0; i < str.size(); i++)
+        str[i] = std::tolower(str[i]);
+}
 
-// static bool recvIsComplete(const std::string &buffer)
-// {
-//     std::string tmp = buffer;
-//     strTolower(tmp);
-//     size_t headerEnd = tmp.find("\r\n\r\n");
-//     if (tmp.find("content-length") != std::string::npos || tmp.find("get") != std::string::npos)
-//     {
-//         if (headerEnd != std::string::npos)
-//             return true;
-//     }
-//     if (tmp.find("transfer-encoding: chunked") != std::string::npos)
-//     {
-//         if (tmp.find("0\r\n\r\n", headerEnd) != std::string::npos)
-//             return true;
-//         return false;
-//     }
-//     return false;
-// }
+static bool recvIsComplete(const std::string &buffer)
+{
+    std::string tmp = buffer;
+    strTolower(tmp);
+    size_t headerEnd = tmp.find("\r\n\r\n");
+    if (tmp.find("content-length") != std::string::npos || tmp.find("get") != std::string::npos)
+    {
+        if (headerEnd != std::string::npos)
+            return true;
+    }
+    if (tmp.find("transfer-encoding: chunked") != std::string::npos)
+    {
+        if (tmp.find("0\r\n\r\n", headerEnd) != std::string::npos)
+            return true;
+        return false;
+    }
+    return false;
+}
 
 void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
 {
@@ -93,52 +90,38 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         // std::cout << "Request received: " << std::endl
         //         << bufferStr << std::endl; // Show request (delete later)
 
-        // if (recvIsComplete(_dataRecv[clientFd]) == false)
-            // return;
+        if (recvIsComplete(_dataRecv[clientFd]) == false)
+            return;
 
-        Server *server = NULL;
-        if (_clientFdToServer.find(clientFd) != _clientFdToServer.end())
-            server = _clientFdToServer[clientFd];
-		// std::cout << "Host: " << _servers[0]->getHost() << std::endl;
+        // std::cout << "Host: " << _servers[0]->getHost() << std::endl;
         Request req(bufferStr, _servers);
-        _clientRequests.insert(std::make_pair(clientFd, req));
 
         if (!epoll.modify(clientFd, EPOLLOUT))
         {
             std::cerr << "Failed to modify client fd to EPOLLOUT, closing connection" << std::endl;
             _cleanClientFd(clientFd);
         }
-    }
-}
 
-void WebServer::_handleClientWrite(int clientFd)
-{
-    if (_clientRequests.find(clientFd) == _clientRequests.end())
-    {
-        std::cerr << "Error: No request found for client" << std::endl;
-        _cleanClientFd(clientFd);
-        return;
-    }
+        Response response(req);
+        std::string responseStr = response.getResponse();
 
-    Response response(_clientRequests.at(clientFd));
-    std::string responseStr = response.getResponse();
-
-    ssize_t totalToSend = static_cast<ssize_t>(responseStr.size());
-    ssize_t totalSent = 0;
-    while (totalSent < totalToSend)
-    {
-        ssize_t bytesSent = send(clientFd,
-                                 responseStr.c_str() + totalSent,
-                                 static_cast<size_t>(totalToSend - totalSent),
-                                 0);
-        if (bytesSent <= 0)
+        ssize_t totalToSend = static_cast<ssize_t>(responseStr.size());
+        ssize_t totalSent = 0;
+        while (totalSent < totalToSend)
         {
-            std::cerr << "Error: send failed or connection closed for client" << std::endl;
-            break;
+            ssize_t bytesSent = send(clientFd,
+                                     responseStr.c_str() + totalSent,
+                                     static_cast<size_t>(totalToSend - totalSent),
+                                     0);
+            if (bytesSent <= 0)
+            {
+                std::cerr << "Error: send failed or connection closed for client" << std::endl;
+                break;
+            }
+            totalSent += bytesSent;
         }
-        totalSent += bytesSent;
+        _cleanClientFd(clientFd);
     }
-    _cleanClientFd(clientFd);
 }
 
 void WebServer::run()
@@ -164,16 +147,12 @@ void WebServer::run()
                     break;
                 }
             }
-            if (events[i].events & EPOLLIN)
+            if (events[i].events & (EPOLLIN | EPOLLOUT))
             {
                 if (isServerSocket)
                     _handleNewConnection(server, _epoll);
                 else
                     _handleClientEvent(fd, _epoll);
-            }
-            else if (events[i].events & EPOLLOUT)
-            {
-                _handleClientWrite(fd);
             }
             else if (events[i].events & (EPOLLHUP | EPOLLERR))
                 _cleanClientFd(fd);
