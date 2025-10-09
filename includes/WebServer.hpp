@@ -14,6 +14,7 @@ private:
 	std::vector<Server *> _servers;
 	std::map<int, Request> _clientRequests;
 	std::map<int, Server *> _clientFdToServer;
+	std::map<int, std::string> _dataRecv;
 
 	void _cleanClientFd(int clientFd);
 

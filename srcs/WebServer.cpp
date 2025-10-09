@@ -47,6 +47,31 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
     _clientFdToServer[clientFd] = server;
 }
 
+static void strTolower(std::string &str)
+{
+    for (size_t i = 0; i < str.size(); i++)
+        str[i] = std::tolower(str[i]);
+}
+
+static bool recvIsComplete(const std::string &buffer)
+{
+    std::string tmp = buffer;
+    strTolower(tmp);
+    size_t headerEnd = tmp.find("\r\n\r\n");
+    if (tmp.find("content-length") != std::string::npos || tmp.find("get") != std::string::npos)
+    {
+        if (headerEnd != std::string::npos)
+            return true;
+    }
+    if (tmp.find("transfer-encoding: chunked") != std::string::npos)
+    {
+        if (tmp.find("0\r\n\r\n", headerEnd) != std::string::npos)
+            return true;
+        return false;
+    }
+    return false;
+}
+
 void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
 {
     char buffer[BUFFER_SIZE + 1];
@@ -63,9 +88,13 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     {
         buffer[bytesRead] = '\0';
         std::string bufferStr(buffer);
+        _dataRecv[clientFd] += bufferStr;
 
         // std::cout << "Request received: " << std::endl
         //         << bufferStr << std::endl; // Show request (delete later)
+
+        if (recvIsComplete(_dataRecv[clientFd]) == false)
+            return;
 
         Server *server = NULL;
         if (_clientFdToServer.find(clientFd) != _clientFdToServer.end())
@@ -73,14 +102,10 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         Request req(bufferStr, server);
         _clientRequests.insert(std::make_pair(clientFd, req));
 
-        if (bufferStr.find("\r\n\r\n") != std::string::npos)
+        if (!epoll.modify(clientFd, EPOLLOUT))
         {
-            if (!epoll.modify(clientFd, EPOLLOUT))
-            {
-                std::cerr << "Failed to modify client fd to EPOLLOUT, closing connection" << std::endl;
-                _cleanClientFd(clientFd);
-            }
-            return;
+            std::cerr << "Failed to modify client fd to EPOLLOUT, closing connection" << std::endl;
+            _cleanClientFd(clientFd);
         }
     }
 }
