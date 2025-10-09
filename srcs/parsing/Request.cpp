@@ -138,15 +138,19 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 		_status_code = 400; //Host header is missing, sending Bad Request
 		return ;
 	}
-	std::string host = it->second;
+	std::string host = it->second.substr(0, it->second.find(':'));
+
 
 	std::vector<Server *>::const_iterator it2;
 	for (it2 = _servers.begin(); it2 != _servers.end(); it2++)
 	{
-		if (host == (*it2)->getHost())
+		for (size_t i = 0; i < (*it2)->getServerNames().size(); i++)
 		{
-			_server = *it2;
-			return ;
+			if (host == (*it2)->getServerNames()[i])
+			{
+				_server = *it2;
+				return ;
+			}
 		}
 	}
 	_server = _servers[0];
