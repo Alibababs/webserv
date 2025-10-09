@@ -80,6 +80,8 @@ std::string Response::_getStatusMessage(int statusCode)
 		return "Method Not Allowed";
 	case 411:
 		return "Length Required";
+	case 413:
+		return "Content Too Large";
 	case 999:
 		return "Method Unimplemented";
 	default:

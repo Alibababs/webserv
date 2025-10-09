@@ -47,30 +47,30 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
     _clientFdToServer[clientFd] = server;
 }
 
-static void strTolower(std::string &str)
-{
-    for (size_t i = 0; i < str.size(); i++)
-        str[i] = std::tolower(str[i]);
-}
+// static void strTolower(std::string &str)
+// {
+//     for (size_t i = 0; i < str.size(); i++)
+//         str[i] = std::tolower(str[i]);
+// }
 
-static bool recvIsComplete(const std::string &buffer)
-{
-    std::string tmp = buffer;
-    strTolower(tmp);
-    size_t headerEnd = tmp.find("\r\n\r\n");
-    if (tmp.find("content-length") != std::string::npos || tmp.find("get") != std::string::npos)
-    {
-        if (headerEnd != std::string::npos)
-            return true;
-    }
-    if (tmp.find("transfer-encoding: chunked") != std::string::npos)
-    {
-        if (tmp.find("0\r\n\r\n", headerEnd) != std::string::npos)
-            return true;
-        return false;
-    }
-    return false;
-}
+// static bool recvIsComplete(const std::string &buffer)
+// {
+//     std::string tmp = buffer;
+//     strTolower(tmp);
+//     size_t headerEnd = tmp.find("\r\n\r\n");
+//     if (tmp.find("content-length") != std::string::npos || tmp.find("get") != std::string::npos)
+//     {
+//         if (headerEnd != std::string::npos)
+//             return true;
+//     }
+//     if (tmp.find("transfer-encoding: chunked") != std::string::npos)
+//     {
+//         if (tmp.find("0\r\n\r\n", headerEnd) != std::string::npos)
+//             return true;
+//         return false;
+//     }
+//     return false;
+// }
 
 void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
 {
@@ -87,14 +87,14 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     else
     {
         buffer[bytesRead] = '\0';
-        std::string bufferStr(buffer);
+        std::string bufferStr = buffer;
         _dataRecv[clientFd] += bufferStr;
 
         // std::cout << "Request received: " << std::endl
         //         << bufferStr << std::endl; // Show request (delete later)
 
-        if (recvIsComplete(_dataRecv[clientFd]) == false)
-            return;
+        // if (recvIsComplete(_dataRecv[clientFd]) == false)
+            // return;
 
         Server *server = NULL;
         if (_clientFdToServer.find(clientFd) != _clientFdToServer.end())

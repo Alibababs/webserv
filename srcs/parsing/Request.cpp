@@ -53,11 +53,13 @@ void Request::_parseRequest(const std::string &buffer)
 	}
 
 	// Get request's body;
-	i += 2;
-	size_t j = i;
-	while (buffer[i++] != '\0')
-		;
-	_body = buffer.substr(j, i - j);
+	if (_method != "GET")
+	{
+		i += 2;
+		size_t j = i;
+		i = buffer.size();
+		_body = buffer.substr(j, i - j);
+	}
 
 	// std::cout << "Parsed Request: " << std::endl
 	// 		  << *this << std::endl; // Show parsed request (delete later)
@@ -85,6 +87,13 @@ void Request::_verifyContentLength(void)
 		size_t content_length;
 		std::stringstream value(it->second);
 		value >> content_length;
+
+
+		if (_body.size() > _server->getClientMaxBodySize())
+		{
+			_status_code = 413;
+			return ;
+		}
 
 		if (content_length != _body.size())
 		{
