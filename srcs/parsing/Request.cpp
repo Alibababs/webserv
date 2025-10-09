@@ -19,12 +19,6 @@ const std::map<std::string, std::string> &Request::getHeaders() const { return _
 const Server *Request::getServer() const { return _server; }
 int Request::getStatusCode() const { return _status_code; }
 
-static void strTolower(std::string &str)
-{
-	for (size_t i = 0; i < str.size(); i++)
-		str[i] = std::tolower(str[i]);
-}
-
 void Request::_parseRequest(const std::string &buffer)
 {
 	// Get first line (Method + Path + Protocol)
@@ -64,7 +58,7 @@ void Request::_parseRequest(const std::string &buffer)
 	if (_protocol.empty())
 	{
 		_status_code = 400;
-		return ;
+		return;
 	}
 	// std::cout << "Parsed Request: " << std::endl
 	// 		  << *this << std::endl; // Show parsed request (delete later)
@@ -78,13 +72,13 @@ void Request::_verifyContentLength(void)
 	it = _headers.find("content-length");
 	it2 = _headers.find("transfer-encoding");
 
-	if (_method == "GET") //GET doesn't need content-length or transfer-encoding
-		return ;
+	if (_method == "GET") // GET doesn't need content-length or transfer-encoding
+		return;
 
-	if (it == _headers.end() && it2 == _headers.end()) //If request doesn't have any, error 411:Length Required
+	if (it == _headers.end() && it2 == _headers.end()) // If request doesn't have any, error 411:Length Required
 	{
 		_status_code = 411;
-		return ;
+		return;
 	}
 
 	if (it != _headers.end()) // Compare content-length with body size
@@ -93,19 +87,18 @@ void Request::_verifyContentLength(void)
 		std::stringstream value(it->second);
 		value >> content_length;
 
-
 		if (_body.size() > _server->getClientMaxBodySize())
 		{
 			_status_code = 413;
-			return ;
+			return;
 		}
 
 		if (content_length != _body.size())
 		{
 			_status_code = 411;
-			return ;
+			return;
 		}
-		return ;
+		return;
 	}
 	// Didn't found compare-length header
 }
@@ -117,19 +110,19 @@ void Request::_verifyAllowedMethods(void)
 	{
 		if (_path.find(locs[i]->getPath()) == 0)
 		{
-			//Found location block
+			// Found location block
 			for (size_t j = 0; j < locs[i]->getMethods().size(); j++)
 			{
 				if (locs[i]->getMethods()[j] == _method)
-					return ; //Requested method is authorized
+					return; // Requested method is authorized
 			}
-			//Requested method not found
+			// Requested method not found
 			_status_code = 405;
-			return ;
+			return;
 		}
 	}
 	_status_code = 405;
-	return ; //Didn't found location block
+	return; // Didn't found location block
 }
 
 void Request::_selectServer(const std::vector<Server *> _servers)
@@ -139,11 +132,10 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 
 	if (it == _headers.end())
 	{
-		_status_code = 400; //Host header is missing, sending Bad Request
-		return ;
+		_status_code = 400; // Host header is missing, sending Bad Request
+		return;
 	}
 	std::string host = it->second.substr(0, it->second.find(':'));
-
 
 	std::vector<Server *>::const_iterator it2;
 	for (it2 = _servers.begin(); it2 != _servers.end(); it2++)
@@ -153,7 +145,7 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 			if (host == (*it2)->getServerNames()[i])
 			{
 				_server = *it2;
-				return ;
+				return;
 			}
 		}
 	}

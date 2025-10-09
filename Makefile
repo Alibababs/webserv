@@ -12,6 +12,7 @@ CPP			= 	c++
 FLAGS		= 	-Wall -Werror -Wextra -std=c++98 -g3 -MMD -I./includes/
 
 SRC_FILES	=	main				\
+				utils				\
 				parsing/Request		\
 				parsing/ParseConfig	\
 				Server				\

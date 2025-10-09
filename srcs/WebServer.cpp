@@ -44,12 +44,6 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
     }
 }
 
-static void strTolower(std::string &str)
-{
-    for (size_t i = 0; i < str.size(); i++)
-        str[i] = std::tolower(str[i]);
-}
-
 static bool recvIsComplete(const std::string &bufferStr)
 {
     std::string buffer = bufferStr;

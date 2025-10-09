@@ -29,5 +29,6 @@ class Server;
 extern volatile sig_atomic_t sigintSignal;
 
 void parsing(const std::string &path, std::vector<Server *> &servers);
+void strTolower(std::string &str);
 
 #endif
