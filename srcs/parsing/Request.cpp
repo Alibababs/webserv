@@ -1,12 +1,12 @@
 #include "../../includes/Request.hpp"
 
-Request::Request(const std::string &buffer, const Server *server)
+Request::Request(const std::string &buffer, const Server *server) : _status_code(0)
 {
 	_parseRequest(buffer);
 	_server = server;
-	if (_verifyContentLength() == false)
-		std::cout << "INSERT BAD REQUEST PAGE HERE" << std::endl;
-	// _verifyAllowedMethods();
+	std::cout << "Request: " << *this << std::endl;
+	_verifyContentLength();
+	_verifyAllowedMethods();
 }
 
 Request::~Request(void) {};
@@ -17,6 +17,7 @@ const std::string &Request::getProtocol() const { return _protocol; }
 const std::string &Request::getBody() const { return _body; }
 const std::map<std::string, std::string> &Request::getHeaders() const { return _headers; }
 const Server *Request::getServer() const { return _server; }
+int Request::getStatusCode() const { return _status_code; }
 
 static void strTolower(std::string &str)
 {
@@ -62,11 +63,22 @@ void Request::_parseRequest(const std::string &buffer)
 	// 		  << *this << std::endl; // Show parsed request (delete later)
 }
 
-bool Request::_verifyContentLength(void)
+void Request::_verifyContentLength(void)
 {
 	// Check if content-length OR transfer-encoding exists --> if not, BAD_REQUEST
 	std::map<std::string, std::string>::iterator it;
+	std::map<std::string, std::string>::iterator it2;
 	it = _headers.find("content-length");
+	it2 = _headers.find("transfer-encoding");
+
+	if (_method == "GET") //GET doesn't need content-length or transfer-encoding
+		return ;
+
+	if (it == _headers.end() && it2 == _headers.end()) //If request doesn't have any, error 411:Length Required
+	{
+		_status_code = 411;
+		return ;
+	}
 
 	if (it != _headers.end()) // Compare content-length with body size
 	{
@@ -75,37 +87,36 @@ bool Request::_verifyContentLength(void)
 		value >> content_length;
 
 		if (content_length != _body.size())
-			return (false);
-		return(true);
+		{
+			_status_code = 411;
+			return ;
+		}
+		return ;
 	}
-	return (false); // Didn't found compare-length header
+	// Didn't found compare-length header
 }
 
-// bool Request::_verifyAllowedMethods(void)
-// {
-// 	std::vector<Location *> locs = _server.getLocations();
-// 	std::cout << "Locs size: [" << locs.size() << "]" << std::endl;
-// 	for (size_t i = 0; i < locs.size(); i++)
-// 	{
-// 		std::cout << "PATH: [" << _path << "] LOCATION: [" << locs[i]->getPath() << "]" << std::endl;
-// 		if (_path.find(locs[i]->getPath()) == 0)
-// 		{
-// 			//Found location block
-// 			for (size_t j = 0; j < locs[i]->getMethods().size(); j++)
-// 			{
-// 				if (locs[i]->getMethods()[j] == _method)
-// 				{
-// 					std::cout << "REQUESTED METHOD FOOOOOOOOOOOOOUND" << std::endl;
-// 					return (true); //Requested method is authorized
-// 				}
-// 			}
-// 			//Requested method not found
-// 			std::cout << "REQUESTED METHOD NOT FOUND" << std::endl;
-// 		}
-// 	}
-// 	std::cout << "LOCATION BLOCK NOT FOUND" << std::endl;
-// 	return (false); //Didn't found location block
-// }
+void Request::_verifyAllowedMethods(void)
+{
+	std::vector<Location *> locs = _server->getLocations();
+	for (size_t i = 0; i < locs.size(); i++)
+	{
+		if (_path.find(locs[i]->getPath()) == 0)
+		{
+			//Found location block
+			for (size_t j = 0; j < locs[i]->getMethods().size(); j++)
+			{
+				if (locs[i]->getMethods()[j] == _method)
+					return ; //Requested method is authorized
+			}
+			//Requested method not found
+			_status_code = 405;
+			return ;
+		}
+	}
+	_status_code = 405;
+	return ; //Didn't found location block
+}
 
 std::ostream &operator<<(std::ostream &os, const Request &req)
 {

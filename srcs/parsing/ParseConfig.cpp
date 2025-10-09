@@ -389,7 +389,7 @@ Server *createServer(const std::string &block)
                 i++;
             if (i >= block.size() || block[i] != '{')
                 throw std::invalid_argument("Error in configuration file: expected '{' after location path");
-            std::string path = block.substr(start, i - start);
+            std::string path = block.substr(start, i - start - 1);
             Location *loc = createLocation(createBlock(block, i));
             loc->setPath(path);
             server->setLocation(loc);

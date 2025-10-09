@@ -5,17 +5,21 @@ Response::Response(const Request &request)
 	_response = "";
 
 	std::string method = request.getMethod();
+	int			status_code = request.getStatusCode();
 
-	
-	//[+] Need to compare content-length with body size OR unchunk the request if Transfer-Encoding: chunked
-	if (method == "GET")
-		handleGetRequest(request);
-	else if (method == "POST")
-		handlePostRequest(request);
-	else if (method == "DELETE")
-		handleDeleteRequest(request);
+	if (status_code != 0)
+		sendErrorResponse(status_code);
 	else
-		sendErrorResponse(405);
+	{
+		if (method == "GET")
+			handleGetRequest(request);
+		else if (method == "POST")
+			handlePostRequest(request);
+		else if (method == "DELETE")
+			handleDeleteRequest(request);
+		else
+			sendErrorResponse(999);
+	}
 }
 
 Response::~Response() {}
@@ -74,6 +78,10 @@ std::string Response::_getStatusMessage(int statusCode)
 		return "Not Found";
 	case 405:
 		return "Method Not Allowed";
+	case 411:
+		return "Length Required";
+	case 999:
+		return "Method Unimplemented";
 	default:
 		return "Unknown Status";
 	}
