@@ -50,23 +50,43 @@ static void strTolower(std::string &str)
         str[i] = std::tolower(str[i]);
 }
 
-static bool recvIsComplete(const std::string &buffer)
+static bool recvIsComplete(const std::string &bufferStr)
 {
-    std::string tmp = buffer;
-    strTolower(tmp);
-    size_t headerEnd = tmp.find("\r\n\r\n");
-    if (tmp.find("content-length") != std::string::npos || tmp.find("get") != std::string::npos)
-    {
-        if (headerEnd != std::string::npos)
-            return true;
-    }
-    if (tmp.find("transfer-encoding: chunked") != std::string::npos)
-    {
-        if (tmp.find("0\r\n\r\n", headerEnd) != std::string::npos)
-            return true;
+    std::string buffer = bufferStr;
+    strTolower(buffer);
+
+    size_t headerEnd = buffer.find("\r\n\r\n");
+    if (headerEnd == std::string::npos)
         return false;
-    }
-    return false;
+
+    if (buffer.find("transfer-encoding: chunked") != std::string::npos)
+        if (buffer.find("0\r\n\r\n", headerEnd) == std::string::npos)
+            return false;
+
+    size_t pos = buffer.find("content-length:");
+    if (pos == std::string::npos)
+        return true;
+
+    size_t end = buffer.find("\r\n", pos);
+    if (end == std::string::npos)
+        return false;
+
+    std::string line = buffer.substr(pos, end - pos);
+    std::cout << line << std::endl;
+    size_t colon = line.find(":");
+    if (colon == std::string::npos)
+        return false;
+
+    std::string value = line.substr(colon + 1);
+    if (!value.empty() && (isspace(value[0])))
+        value.erase(0, 1);
+
+    int contentLength = std::atoi(value.c_str());
+    size_t totalExpected = headerEnd + 4 + contentLength;
+    if (buffer.size() < totalExpected)
+        return false;
+
+    return true;
 }
 
 void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
