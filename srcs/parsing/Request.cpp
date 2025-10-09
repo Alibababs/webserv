@@ -72,7 +72,7 @@ void Request::_verifyContentLength(void)
 	it = _headers.find("content-length");
 	it2 = _headers.find("transfer-encoding");
 
-	if (_method == "GET") // GET doesn't need content-length or transfer-encoding
+	if (_method == "GET" || _method == "DELETE") // GET doesn't need content-length or transfer-encoding
 		return;
 
 	if (it == _headers.end() && it2 == _headers.end()) // If request doesn't have any, error 411:Length Required

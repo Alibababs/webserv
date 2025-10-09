@@ -8,17 +8,17 @@ Response::Response(const Request &request) : _server(request.getServer())
 	int status_code = request.getStatusCode();
 
 	if (status_code != 0)
-		sendErrorResponse(status_code);
+		_sendErrorResponse(status_code);
 	else
 	{
 		if (method == "GET")
-			handleGetRequest(request);
+			_handleGetRequest(request);
 		else if (method == "POST")
-			handlePostRequest(request);
+			_handlePostRequest(request);
 		else if (method == "DELETE")
-			handleDeleteRequest(request);
+			_handleDeleteRequest(request);
 		else
-			sendErrorResponse(999);
+			_sendErrorResponse(999);
 	}
 }
 
@@ -26,7 +26,7 @@ Response::~Response() {}
 
 const std::string &Response::getResponse() const { return _response; }
 
-void Response::handleGetRequest(const Request &request)
+void Response::_handleGetRequest(const Request &request)
 {
 	std::string serving_dir = _server->getRoot(); // [+] Need to use location directive from .conf
 	std::string path = request.getPath();
@@ -50,35 +50,53 @@ void Response::handleGetRequest(const Request &request)
 	std::ifstream file(path.c_str());
 	if (!file.is_open())
 	{
-		sendErrorResponse(404);
+		_sendErrorResponse(404);
 		return;
 	}
 
 	std::stringstream buffer;
 	buffer << file.rdbuf();
-	std::string body = buffer.str();
 	file.close();
 
-	std::stringstream responseStream;
-	responseStream << "HTTP/1.1 200 OK\r\n";
-	responseStream << "Content-Type: " << _getContentType(path) << "\r\n";
-	responseStream << "Content-Length: " << body.size() << "\r\n";
-	responseStream << "Connection: close\r\n\r\n";
-	responseStream << body;
-
-	_response = responseStream.str();
+	_sendResponse(200, buffer.str(), _getContentType(path));
 }
 
-void Response::handlePostRequest(const Request &request)
+void Response::_handlePostRequest(const Request &request)
 {
 	(void)request;
 	// TODO
 }
 
-void Response::handleDeleteRequest(const Request &request)
+void Response::_handleDeleteRequest(const Request &request)
 {
-	(void)request;
-	// TODO
+	std::string serving_dir = _server->getRoot();
+	std::string path = serving_dir + "/" + request.getPath();
+
+	struct stat s;
+	if (stat(path.c_str(), &s) != 0)
+	{
+		_sendErrorResponse(404);
+		return;
+	}
+	if (S_ISDIR(s.st_mode))
+	{
+		_sendErrorResponse(405);
+		return;
+	}
+	if (access(path.c_str(), W_OK) != 0)
+	{
+		_sendErrorResponse(403);
+		return;
+	}
+	// Maybe more error
+	if (std::remove(path.c_str()) != 0)
+	{
+		_sendErrorResponse(500);
+		return;
+	}
+
+	std::string body = "";
+	_sendResponse(200, body, "text/html");
 }
 
 std::string Response::_getContentType(const std::string &path)
@@ -103,6 +121,8 @@ std::string Response::_getStatusMessage(int statusCode)
 {
 	switch (statusCode)
 	{
+	case 200:
+		return "OK";
 	case 400:
 		return "Bad Request";
 	case 404:
@@ -120,7 +140,7 @@ std::string Response::_getStatusMessage(int statusCode)
 	}
 }
 
-void Response::sendErrorResponse(int statusCode)
+void Response::_sendErrorResponse(int statusCode)
 {
 	std::string statusMessage = _getStatusMessage(statusCode);
 	std::stringstream responseStream;
@@ -130,6 +150,20 @@ void Response::sendErrorResponse(int statusCode)
 	responseStream << "Connection: close\r\n";
 	responseStream << "\r\n";
 	responseStream << "<html><body><h1>" << statusCode << " " << statusMessage << "</h1></body></html>";
+
+	_response = responseStream.str();
+}
+
+void Response::_sendResponse(int statusCode, const std::string &body, const std::string &contentType)
+{
+	std::string statusMessage = _getStatusMessage(statusCode);
+	std::stringstream responseStream;
+
+	responseStream << "HTTP/1.1 " << statusCode << " " << statusMessage << "\r\n";
+	responseStream << "Content-Type: " << contentType << "\r\n";
+	responseStream << "Content-Length: " << body.size() << "\r\n";
+	responseStream << "Connection: close\r\n\r\n";
+	responseStream << body;
 
 	_response = responseStream.str();
 }
