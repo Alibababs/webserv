@@ -7,7 +7,6 @@ Request::Request(const std::string &buffer, const std::vector<Server *> &servers
 	_selectServer(servers);
 	_verifyContentLength();
 	_verifyAllowedMethods();
-	(void)servers;
 }
 
 Request::~Request(void) {};
@@ -62,6 +61,11 @@ void Request::_parseRequest(const std::string &buffer)
 		_body = buffer.substr(j, i - j);
 	}
 
+	if (_protocol.empty())
+	{
+		_status_code = 400;
+		return ;
+	}
 	// std::cout << "Parsed Request: " << std::endl
 	// 		  << *this << std::endl; // Show parsed request (delete later)
 }

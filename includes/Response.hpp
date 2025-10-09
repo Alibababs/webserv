@@ -8,6 +8,7 @@ class Response
 {
 private:
     std::string _response;
+	const Server *_server;
 
     std::string _getStatusMessage(int statusCode);
 

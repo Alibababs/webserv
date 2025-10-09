@@ -1,6 +1,6 @@
 #include "Response.hpp"
 
-Response::Response(const Request &request)
+Response::Response(const Request &request) : _server(request.getServer())
 {
 	_response = "";
 
@@ -28,12 +28,25 @@ const std::string &Response::getResponse() const { return _response; }
 
 void Response::handleGetRequest(const Request &request)
 {
-	std::string serving_dir = "./www"; // [+] Need to use location directive from .conf
+	std::string serving_dir = _server->getRoot(); // [+] Need to use location directive from .conf
 	std::string path = request.getPath();
 	if (path == "/")
 		path = "/index.html";
 
 	path = serving_dir + path;
+
+	//CHECK IF FILE IS DIR;
+	//IF DIR --> DIRECTORY LISTING;
+	//ELSE --> BELOW CODE;
+
+	// std::cout << "PATH: [" << path << "]" << std::endl;
+	// struct stat s;
+	// if (stat(path.c_str(), &s) == 0)
+	// {
+	// 	if (s.st_mode & S_IFDIR)
+	// 		std::cout << "THIS IS A DIRECTORY" << std::endl; //DIR LISTING HERE
+	// }
+
 	std::ifstream file(path.c_str());
 	if (!file.is_open())
 	{
