@@ -56,6 +56,9 @@ void Server::initSockets()
     if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)) < 0)
         throw std::runtime_error("Error: setsockopt failed");
 
+    if (setsockopt(_fd, SOL_SOCKET, SO_REUSEPORT, &enable, sizeof(int)) < 0)
+        throw std::runtime_error("Error: setsockopt failed");
+
     struct sockaddr_in address;
     memset(&address, 0, sizeof(address));
     address.sin_family = AF_INET;
