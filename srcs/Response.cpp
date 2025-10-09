@@ -5,7 +5,7 @@ Response::Response(const Request &request) : _server(request.getServer())
 	_response = "";
 
 	std::string method = request.getMethod();
-	int			status_code = request.getStatusCode();
+	int status_code = request.getStatusCode();
 
 	if (status_code != 0)
 		sendErrorResponse(status_code);
@@ -35,9 +35,9 @@ void Response::handleGetRequest(const Request &request)
 
 	path = serving_dir + path;
 
-	//CHECK IF FILE IS DIR;
-	//IF DIR --> DIRECTORY LISTING;
-	//ELSE --> BELOW CODE;
+	// CHECK IF FILE IS DIR;
+	// IF DIR --> DIRECTORY LISTING;
+	// ELSE --> BELOW CODE;
 
 	// std::cout << "PATH: [" << path << "]" << std::endl;
 	// struct stat s;
@@ -61,7 +61,7 @@ void Response::handleGetRequest(const Request &request)
 
 	std::stringstream responseStream;
 	responseStream << "HTTP/1.1 200 OK\r\n";
-	responseStream << "Content-Type: text/html\r\n";
+	responseStream << "Content-Type: " << _getContentType(path) << "\r\n";
 	responseStream << "Content-Length: " << body.size() << "\r\n";
 	responseStream << "Connection: close\r\n\r\n";
 	responseStream << body;
@@ -79,6 +79,24 @@ void Response::handleDeleteRequest(const Request &request)
 {
 	(void)request;
 	// TODO
+}
+
+std::string Response::_getContentType(const std::string &path)
+{
+	size_t dot = path.find_last_of('.');
+
+	std::string ext = path.substr(dot + 1);
+	if (ext == "html")
+		return "text/html";
+	if (ext == "css")
+		return "text/css";
+	if (ext == "png")
+		return "image/png";
+	if (ext == "jpg" || ext == "jpeg")
+		return "image/jpeg";
+	if (ext == "gif")
+		return "image/gif";
+	return "application/octet-stream"; // type MIME by default
 }
 
 std::string Response::_getStatusMessage(int statusCode)
@@ -115,4 +133,3 @@ void Response::sendErrorResponse(int statusCode)
 
 	_response = responseStream.str();
 }
-

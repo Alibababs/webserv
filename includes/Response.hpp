@@ -8,9 +8,10 @@ class Response
 {
 private:
     std::string _response;
-	const Server *_server;
+    const Server *_server;
 
     std::string _getStatusMessage(int statusCode);
+    std::string _getContentType(const std::string &path);
 
 public:
     Response(const Request &request);
@@ -18,7 +19,6 @@ public:
 
     // Getters
     const std::string &getResponse() const;
-    const std::string &getBody() const;
 
     void handleGetRequest(const Request &request);
     void handlePostRequest(const Request &request);
