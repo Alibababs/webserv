@@ -99,7 +99,8 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         Server *server = NULL;
         if (_clientFdToServer.find(clientFd) != _clientFdToServer.end())
             server = _clientFdToServer[clientFd];
-        Request req(bufferStr, server);
+		// std::cout << "Host: " << _servers[0]->getHost() << std::endl;
+        Request req(bufferStr, _servers);
         _clientRequests.insert(std::make_pair(clientFd, req));
 
         if (!epoll.modify(clientFd, EPOLLOUT))
