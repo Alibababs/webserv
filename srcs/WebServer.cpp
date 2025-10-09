@@ -20,12 +20,6 @@ WebServer::~WebServer()
         delete _servers[i];
 }
 
-void WebServer::_cleanClientFd(int clientFd)
-{
-    _epoll.remove(clientFd);
-    close(clientFd);
-}
-
 void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
 {
     int clientFd = accept(server->getFd(), NULL, NULL);
@@ -90,11 +84,15 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     if (bytesRead < 0)
     {
         std::cerr << "Error: recv failed" << std::endl;
-        _cleanClientFd(clientFd);
+        _epoll.remove(clientFd);
+        close(clientFd);
         return;
     }
     else if (bytesRead == 0)
-        _cleanClientFd(clientFd);
+    {
+        _epoll.remove(clientFd);
+        close(clientFd);
+    }
     else
     {
         buffer[bytesRead] = '\0';
@@ -113,7 +111,8 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         if (!epoll.modify(clientFd, EPOLLOUT))
         {
             std::cerr << "Failed to modify client fd to EPOLLOUT, closing connection" << std::endl;
-            _cleanClientFd(clientFd);
+            _epoll.remove(clientFd);
+            close(clientFd);
         }
 
         Response response(req);
@@ -134,7 +133,8 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
             }
             totalSent += bytesSent;
         }
-        _cleanClientFd(clientFd);
+        _epoll.remove(clientFd);
+        close(clientFd);
     }
 }
 
@@ -169,7 +169,10 @@ void WebServer::run()
                     _handleClientEvent(fd, _epoll);
             }
             else if (events[i].events & (EPOLLHUP | EPOLLERR))
-                _cleanClientFd(fd);
+            {
+                _epoll.remove(fd);
+                close(fd);
+            }
         }
     }
 }

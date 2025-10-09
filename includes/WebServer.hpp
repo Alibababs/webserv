@@ -14,8 +14,6 @@ private:
 	std::vector<Server *> _servers;
 	std::map<int, std::string> _dataRecv;
 
-	void _cleanClientFd(int clientFd);
-
 	void _handleNewConnection(Server *server, Epoll &epoll);
 	void _handleClientEvent(int clientFd, Epoll &epoll);
 
