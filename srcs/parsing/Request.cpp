@@ -1,12 +1,13 @@
 #include "../../includes/Request.hpp"
 
-Request::Request(const std::string &buffer, const Server *server) : _status_code(0)
+Request::Request(const std::string &buffer, const std::vector<Server *> &servers) : _status_code(0)
 {
 	_parseRequest(buffer);
-	_server = server;
 	std::cout << "Request: " << *this << std::endl;
+	_selectServer(servers);
 	_verifyContentLength();
 	_verifyAllowedMethods();
+	(void)servers;
 }
 
 Request::~Request(void) {};
@@ -125,6 +126,30 @@ void Request::_verifyAllowedMethods(void)
 	}
 	_status_code = 405;
 	return ; //Didn't found location block
+}
+
+void Request::_selectServer(const std::vector<Server *> _servers)
+{
+	std::map<std::string, std::string>::iterator it;
+	it = _headers.find("host");
+
+	if (it == _headers.end())
+	{
+		_status_code = 400; //Host header is missing, sending Bad Request
+		return ;
+	}
+	std::string host = it->second;
+
+	std::vector<Server *>::const_iterator it2;
+	for (it2 = _servers.begin(); it2 != _servers.end(); it2++)
+	{
+		if (host == (*it2)->getHost())
+		{
+			_server = *it2;
+			return ;
+		}
+	}
+	_server = _servers[0];
 }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)

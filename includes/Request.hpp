@@ -20,9 +20,10 @@ private:
 	void _parseRequest(const std::string &buffer);
 	void _verifyContentLength(void);
 	void _verifyAllowedMethods(void);
+	void _selectServer(const std::vector<Server *> _servers);
 
 public:
-	Request(const std::string &buffer, const Server *server);
+	Request(const std::string &buffer, const std::vector<Server *> &servers);
 	~Request(void);
 
 	// Getter
