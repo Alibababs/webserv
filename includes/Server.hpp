@@ -37,7 +37,6 @@ public:
     const std::string &getRoot() const;
     const std::string &getHost() const;
     const std::map<std::string, std::string> &getRedirections() const;
-    const std::string &getIndex() const;
     const std::vector<std::string> &getServerNames() const;
     const std::vector<Location *> &getLocations() const;
     const std::map<int, std::string> &getErrorPages() const;
@@ -47,7 +46,8 @@ public:
     // Sockets
     int getFd() const;
     void initSockets();
-    static void setNonBlocking(int fd);;
+    static void setNonBlocking(int fd);
+    ;
 };
 
 std::ostream &operator<<(std::ostream &os, const Server &server);

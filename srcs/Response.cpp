@@ -63,8 +63,28 @@ void Response::_handleGetRequest(const Request &request)
 
 void Response::_handlePostRequest(const Request &request)
 {
-	(void)request;
-	// TODO
+	std::string serving_dir = _server->getRoot();
+	std::string path = serving_dir + request.getPath();
+	std::cout << path << std::endl;
+
+	if (access(path.c_str(), F_OK) == 0)
+	{
+		_sendErrorResponse(409);
+		return;
+	};
+	std::ofstream ofs(path.c_str());
+	if (ofs.is_open())
+	{
+		ofs << request.getBody();
+	}
+	else
+	{
+		_sendErrorResponse(403);
+		return;
+	}
+
+	std::string body = "<html><body><h1>201 OK</h1><p>File " + path + " created.</ p></ body> < / html > ";
+	_sendResponse(201, body, "text/html");
 }
 
 void Response::_handleDeleteRequest(const Request &request)
@@ -96,7 +116,7 @@ void Response::_handleDeleteRequest(const Request &request)
 		return;
 	}
 
-	std::string body = "<html><body><h1>200 OK</h1><p>File deleted.</p></body></html>";
+	std::string body = "<html><body><h1>201 OK</h1><p>File " + path + " deleted.</ p></ body> < / html > ";
 	_sendResponse(200, body, "text/html");
 }
 
@@ -124,12 +144,16 @@ std::string Response::_getStatusMessage(int statusCode)
 	{
 	case 200:
 		return "OK";
+	case 201:
+		return "Created";
 	case 400:
 		return "Bad Request";
 	case 404:
 		return "Not Found";
 	case 405:
 		return "Method Not Allowed";
+	case 409:
+		return "Conflict";
 	case 411:
 		return "Length Required";
 	case 413:
