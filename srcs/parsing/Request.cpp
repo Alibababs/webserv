@@ -5,6 +5,7 @@ Request::Request(const std::string &buffer, const std::vector<Server *> &servers
 	_parseRequest(buffer);
 	std::cout << "Request: " << *this << std::endl;
 	_selectServer(servers);
+	_selectLocation();
 	_verifyContentLength();
 	_verifyAllowedMethods();
 }
@@ -105,24 +106,12 @@ void Request::_verifyContentLength(void)
 
 void Request::_verifyAllowedMethods(void)
 {
-	std::vector<Location *> locs = _server->getLocations();
-	for (size_t i = 0; i < locs.size(); i++)
+	for (size_t i = 0; i < _location->getMethods().size(); i++)
 	{
-		if (_path.find(locs[i]->getPath()) == 0)
-		{
-			// Found location block
-			for (size_t j = 0; j < locs[i]->getMethods().size(); j++)
-			{
-				if (locs[i]->getMethods()[j] == _method)
-					return; // Requested method is authorized
-			}
-			// Requested method not found
-			_status_code = 405;
-			return;
-		}
+		if (_method == _location->getMethods()[i])
+			return ;
 	}
 	_status_code = 405;
-	return; // Didn't found location block
 }
 
 void Request::_selectServer(const std::vector<Server *> _servers)
@@ -150,6 +139,22 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 		}
 	}
 	_server = _servers[0];
+}
+
+void Request::_selectLocation(void)
+{
+	size_t prev_loc = 0;
+
+	for (size_t i = 0; i < _server->getLocations().size(); i++)
+	{
+		std::string loc_path = _server->getLocations()[i]->getPath();
+
+		if (_path.find(loc_path) == 0 && loc_path.length() > prev_loc)
+		{
+			prev_loc = loc_path.length();
+			_location = _server->getLocations()[i];
+		}
+	}
 }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)
