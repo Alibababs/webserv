@@ -21,6 +21,8 @@
 				<input type="text" id="file" name="file" />
 				<input type="submit" value="Delete" class="button" id="delete-btn" />
 			</form>
+			<br>
+			<div id="result" class="result"></div>
 		</div>
 	</section>
 
@@ -40,6 +42,7 @@
 
 			try {
 				const res = await fetch(filePath, { method: "DELETE" });
+				const text = await res.text();
 
 				if (res.ok) {
 					resultDiv.textContent = "Success: " + res.status + " " + res.statusText;

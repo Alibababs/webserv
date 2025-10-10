@@ -70,7 +70,8 @@ void Response::_handlePostRequest(const Request &request)
 void Response::_handleDeleteRequest(const Request &request)
 {
 	std::string serving_dir = _server->getRoot();
-	std::string path = serving_dir + "/" + request.getPath();
+	std::string path = serving_dir + request.getPath();
+	std::cout << path << std::endl;
 
 	struct stat s;
 	if (stat(path.c_str(), &s) != 0)
@@ -95,7 +96,7 @@ void Response::_handleDeleteRequest(const Request &request)
 		return;
 	}
 
-	std::string body = "";
+	std::string body = "<html><body><h1>200 OK</h1><p>File deleted.</p></body></html>";
 	_sendResponse(200, body, "text/html");
 }
 
