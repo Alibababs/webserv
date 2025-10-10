@@ -18,6 +18,7 @@ const std::string &Request::getProtocol() const { return _protocol; }
 const std::string &Request::getBody() const { return _body; }
 const std::map<std::string, std::string> &Request::getHeaders() const { return _headers; }
 const Server *Request::getServer() const { return _server; }
+const Location *Request::getLocation() const { return _location; }
 int Request::getStatusCode() const { return _status_code; }
 
 void Request::_parseRequest(const std::string &buffer)

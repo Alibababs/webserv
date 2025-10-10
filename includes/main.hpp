@@ -18,6 +18,7 @@
 #include <csignal>
 #include <cerrno>
 #include <sstream>
+#include <dirent.h>
 
 #include "Server.hpp"
 class Server;

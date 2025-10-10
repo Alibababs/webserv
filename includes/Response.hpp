@@ -19,6 +19,7 @@ private:
     void _handleGetRequest(const Request &request);
     void _handlePostRequest(const Request &request);
     void _handleDeleteRequest(const Request &request);
+	void _handleDirectoryListing(const Request &request);
 
 public:
     Response(const Request &request);

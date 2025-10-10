@@ -28,24 +28,24 @@ const std::string &Response::getResponse() const { return _response; }
 
 void Response::_handleGetRequest(const Request &request)
 {
-	std::string serving_dir = _server->getRoot(); // [+] Need to use location directive from .conf
+	std::string serving_dir = _server->getRoot();
 	std::string path = request.getPath();
-	if (path == "/")
-		path = "/index.html";
-
 	path = serving_dir + path;
 
 	// CHECK IF FILE IS DIR;
 	// IF DIR --> DIRECTORY LISTING;
 	// ELSE --> BELOW CODE;
+		// std::cout << "PATH: [" << path << "]" << std::endl;
 
-	// std::cout << "PATH: [" << path << "]" << std::endl;
-	// struct stat s;
-	// if (stat(path.c_str(), &s) == 0)
-	// {
-	// 	if (s.st_mode & S_IFDIR)
-	// 		std::cout << "THIS IS A DIRECTORY" << std::endl; //DIR LISTING HERE
-	// }
+	struct stat s;
+	if (stat(path.c_str(), &s) == 0)
+	{
+		if (s.st_mode & S_IFDIR)
+		{
+			_handleDirectoryListing(request);
+			return ;
+		}
+	}
 
 	std::ifstream file(path.c_str());
 	if (!file.is_open())
@@ -53,12 +53,58 @@ void Response::_handleGetRequest(const Request &request)
 		_sendErrorResponse(404);
 		return;
 	}
-
 	std::stringstream buffer;
 	buffer << file.rdbuf();
 	file.close();
-
 	_sendResponse(200, buffer.str(), _getContentType(path));
+	return ;
+}
+
+void Response::_handleDirectoryListing(const Request &request)
+{
+	const Location	*loc = request.getLocation();
+	std::string serving_dir = _server->getRoot();
+
+	if (loc->getIndex().size() != 0)
+	{
+		for (size_t i = 0; i < loc->getIndex().size(); i++)
+		{
+			std::string new_path;
+			if (request.getPath()[request.getPath().size()] != '/' && loc->getIndex()[i][loc->getIndex()[i].size()] != '/')
+				new_path = serving_dir + request.getPath() + '/' + loc->getIndex()[i];
+			else
+				new_path = serving_dir + request.getPath() + loc->getIndex()[i];
+			std::ifstream file(new_path.c_str());
+			if (file.is_open())
+			{
+				std::stringstream buffer;
+				buffer << file.rdbuf();
+				file.close();
+				_sendResponse(200, buffer.str(), _getContentType(new_path));
+				return ;
+			}
+		}
+		_sendErrorResponse(404);
+		return ;
+	}
+	else if (loc->getAutoindex() == true)
+	{
+		DIR *dir;
+		struct dirent *ent;
+		std::string new_path = serving_dir + request.getPath();
+		dir = opendir(new_path.c_str());
+
+		std::stringstream body;
+		body << "<html><body><h1>Index of " + request.getPath() + "</h1>";
+		while ((ent = readdir(dir)) != NULL)
+			body << "<ul>--> " << ent->d_name << "</ul>";
+		body << "</body></html>";
+
+		_sendResponse(200, body.str(), "text/html");
+		return ;
+	}
+	else
+		_sendErrorResponse(404);
 }
 
 void Response::_handlePostRequest(const Request &request)

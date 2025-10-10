@@ -35,6 +35,7 @@ public:
 	const std::string &getBody() const;
 	const std::map<std::string, std::string> &getHeaders() const;
 	const Server *getServer() const;
+	const Location *getLocation() const;
 	int getStatusCode() const;
 };
 
