@@ -123,6 +123,8 @@ static void parseRedirection(T *block, const std::string &value)
     while (i < value.size() && !isspace(value[i]) && value[i] != ';')
         i++;
     key = value.substr(start, i - start);
+    if (value[0] != '/' || key[0] != '/')
+        throw std::invalid_argument("Error in configuration file: expected '/' before rediretion path: " + value);
     while (isspace(value[i]))
         i++;
     start = i;
@@ -390,6 +392,8 @@ Server *createServer(const std::string &block)
             if (i >= block.size() || block[i] != '{')
                 throw std::invalid_argument("Error in configuration file: expected '{' after location path");
             std::string path = block.substr(start, i - start - 1);
+            if (path[0] != '/')
+                throw std::invalid_argument("Error in configuration file: expected '/' before location path: " + path);
             Location *loc = createLocation(createBlock(block, i));
             loc->setPath(path);
             server->setLocation(loc);
