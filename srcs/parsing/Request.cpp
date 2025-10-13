@@ -38,6 +38,14 @@ void Request::_checkRedirections(void)
 
 void Request::_parseRequest(const std::string &buffer)
 {
+	std::cout << "The buffer is: [" << buffer << "]" << std::endl;
+
+	if (buffer == "\r\n")
+	{
+		_status_code = 400;
+		return ;
+	}
+
 	// Get first line (Method + Path + Protocol)
 	size_t i = buffer.find_first_of("\r\n", 0);
 	std::string fline = buffer.substr(0, i);
@@ -45,6 +53,7 @@ void Request::_parseRequest(const std::string &buffer)
 	iss >> _method >> _path >> _protocol;
 	i += 2;
 
+	std::cout << "TEST" << std::endl;
 	// Store key-pairs header values into map
 	while (i < buffer.size() && buffer[i] != '\r')
 	{
@@ -72,7 +81,7 @@ void Request::_parseRequest(const std::string &buffer)
 		_body = buffer.substr(j, i - j);
 	}
 
-	if (_protocol.empty())
+	if (_protocol.empty() || _protocol != "HTTP/1.1")
 	{
 		_status_code = 400;
 		return;
@@ -137,6 +146,7 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 
 	if (it == _headers.end())
 	{
+		_server = _servers[0];
 		_status_code = 400; // Host header is missing, sending Bad Request
 		return;
 	}
@@ -171,6 +181,7 @@ void Request::_selectLocation(void)
 			_location = _server->getLocations()[i];
 		}
 	}
+	_location = _server->getLocations()[0];
 }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)
