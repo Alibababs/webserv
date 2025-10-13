@@ -213,6 +213,24 @@ std::string Response::_getStatusMessage(int statusCode)
 
 void Response::_sendErrorResponse(int statusCode)
 {
+	std::map<int, std::string> error_pages = _server->getErrorPages();
+	std::map<int, std::string>::iterator it = error_pages.find(statusCode);
+
+	while (it != error_pages.end()) //Found a .conf redirection page
+	{
+		std::cout << "FOUND ERROR PAGE" << std::endl;
+		std::string error_file = it->second;
+		std::ifstream file(error_file.c_str());
+		std::stringstream buffer;
+		if (!file.is_open())
+			break;
+		buffer << file.rdbuf();
+		file.close();
+		_sendResponse(statusCode, buffer.str(), "text/html");
+		return ;
+	}
+
+
 	std::string statusMessage = _getStatusMessage(statusCode);
 	std::stringstream responseStream;
 
