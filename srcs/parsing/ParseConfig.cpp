@@ -331,101 +331,117 @@ static void parseAutoindex(Location *location, const std::string &value)
 Location *createLocation(const std::string &block)
 {
     Location *location = new Location();
-    size_t i = 0;
-    while (i < block.size())
+    try
     {
-        while (i < block.size() && isspace(block[i]))
-            i++;
-        if (block[i] == '}' || block[i] == '{')
+        size_t i = 0;
+        while (i < block.size())
         {
-            i++;
-            continue;
+            while (i < block.size() && isspace(block[i]))
+                i++;
+            if (block[i] == '}' || block[i] == '{')
+            {
+                i++;
+                continue;
+            }
+            size_t start = i;
+            while (i < block.size() && block[i] != '\n')
+                i++;
+            std::string line = block.substr(start, i - start);
+            if (block[i] == ';')
+                i++;
+            size_t directiveEnd = line.find_first_of(" \t");
+            std::string key = line.substr(0, directiveEnd);
+            std::string value = line.substr(directiveEnd + 1);
+            if (key == "index")
+                parseIndex(location, value);
+            else if (key == "methods")
+                parseMethods(location, value);
+            else if (key == "autoindex")
+                parseAutoindex(location, value);
+            else if (key == "redirection")
+                parseRedirection(location, value);
+            else
+                throw std::invalid_argument("Error in configuration file: unknown directive in location block: \"" + key + "\"");
         }
-        size_t start = i;
-        while (i < block.size() && block[i] != '\n')
-            i++;
-        std::string line = block.substr(start, i - start);
-        if (block[i] == ';')
-            i++;
-        size_t directiveEnd = line.find_first_of(" \t");
-        std::string key = line.substr(0, directiveEnd);
-        std::string value = line.substr(directiveEnd + 1);
-        if (key == "index")
-            parseIndex(location, value);
-        else if (key == "methods")
-            parseMethods(location, value);
-        else if (key == "autoindex")
-            parseAutoindex(location, value);
-        else if (key == "redirection")
-            parseRedirection(location, value);
-        else
-            throw std::invalid_argument("Error in configuration file: unknown directive in location block: \"" + key + "\"");
+        return location;
     }
-    return location;
+    catch (...)
+    {
+        delete location;
+        throw;
+    }
 }
 
 Server *createServer(const std::string &block)
 {
     Server *server = new Server();
-    size_t i = 0;
-    while (i < block.size())
+    try
     {
-        while (i < block.size() && isspace(block[i]))
-            i++;
-        if (block[i] == '}' || block[i] == '{')
+        size_t i = 0;
+        while (i < block.size())
         {
-            i++;
-            continue;
-        }
-        if (block.compare(i, 8, "location") == 0)
-        {
-            i += 8;
             while (i < block.size() && isspace(block[i]))
                 i++;
+            if (block[i] == '}' || block[i] == '{')
+            {
+                i++;
+                continue;
+            }
+            if (block.compare(i, 8, "location") == 0)
+            {
+                i += 8;
+                while (i < block.size() && isspace(block[i]))
+                    i++;
+                size_t start = i;
+                while (i < block.size() && !isspace(block[i]) && block[i] != '{')
+                    i++;
+                if (start == i)
+                    throw std::invalid_argument("Error in configuration file: invalid argument in \"location\" directive");
+                while (i < block.size() && isspace(block[i]))
+                    i++;
+                if (i >= block.size() || block[i] != '{')
+                    throw std::invalid_argument("Error in configuration file: expected '{' after location path");
+                std::string path = block.substr(start, i - start - 1);
+                if (path[0] != '/')
+                    throw std::invalid_argument("Error in configuration file: expected '/' before location path: " + path);
+                Location *loc = createLocation(createBlock(block, i));
+                loc->setPath(path);
+                server->setLocation(loc);
+                continue;
+            }
             size_t start = i;
-            while (i < block.size() && !isspace(block[i]) && block[i] != '{')
+            while (i < block.size() && block[i] != '\n')
                 i++;
-            if (start == i)
-                throw std::invalid_argument("Error in configuration file: invalid argument in \"location\" directive");
-            while (i < block.size() && isspace(block[i]))
+            std::string line = block.substr(start, i - start);
+            if (block[i] == ';')
                 i++;
-            if (i >= block.size() || block[i] != '{')
-                throw std::invalid_argument("Error in configuration file: expected '{' after location path");
-            std::string path = block.substr(start, i - start - 1);
-            if (path[0] != '/')
-                throw std::invalid_argument("Error in configuration file: expected '/' before location path: " + path);
-            Location *loc = createLocation(createBlock(block, i));
-            loc->setPath(path);
-            server->setLocation(loc);
-            continue;
+            size_t directiveEnd = line.find_first_of(" \t");
+            std::string key = line.substr(0, directiveEnd);
+            std::string value = line.substr(directiveEnd + 1);
+            if (key == "root")
+                parseRoot(server, value);
+            else if (key == "port")
+                parsePort(server, value);
+            else if (key == "host")
+                parseHost(server, value);
+            else if (key == "server_name")
+                parseServerName(server, value);
+            else if (key == "error_page")
+                parseErrorPage(server, value);
+            else if (key == "client_max_body_size")
+                parseClientMaxBodySize(server, value);
+            else if (key == "redirection")
+                parseRedirection(server, value);
+            else
+                throw std::invalid_argument("Error in configuration file: unknown directive in server block: \"" + key + "\"");
         }
-        size_t start = i;
-        while (i < block.size() && block[i] != '\n')
-            i++;
-        std::string line = block.substr(start, i - start);
-        if (block[i] == ';')
-            i++;
-        size_t directiveEnd = line.find_first_of(" \t");
-        std::string key = line.substr(0, directiveEnd);
-        std::string value = line.substr(directiveEnd + 1);
-        if (key == "root")
-            parseRoot(server, value);
-        else if (key == "port")
-            parsePort(server, value);
-        else if (key == "host")
-            parseHost(server, value);
-        else if (key == "server_name")
-            parseServerName(server, value);
-        else if (key == "error_page")
-            parseErrorPage(server, value);
-        else if (key == "client_max_body_size")
-            parseClientMaxBodySize(server, value);
-        else if (key == "redirection")
-            parseRedirection(server, value);
-        else
-            throw std::invalid_argument("Error in configuration file: unknown directive in server block: \"" + key + "\"");
+        return server;
     }
-    return server;
+    catch (...)
+    {
+        delete server;
+        throw;
+    }
 }
 
 void parsing(const std::string &path, std::vector<Server *> &servers)
