@@ -35,7 +35,7 @@ void Response::_handleGetRequest(const Request &request)
 	// CHECK IF FILE IS DIR;
 	// IF DIR --> DIRECTORY LISTING;
 	// ELSE --> BELOW CODE;
-		// std::cout << "PATH: [" << path << "]" << std::endl;
+	std::cout << "PATH: [" << path << "]" << std::endl;
 
 	struct stat s;
 	if (stat(path.c_str(), &s) == 0)
@@ -162,7 +162,7 @@ void Response::_handleDeleteRequest(const Request &request)
 		return;
 	}
 
-	std::string body = "<html><body><h1>201 OK</h1><p>File " + path + " deleted.</ p></ body> < / html > ";
+	std::string body = "<html><body><h1>200 OK</h1><p>File " + path + " deleted.</ p></ body> < / html > ";
 	_sendResponse(200, body, "text/html");
 }
 

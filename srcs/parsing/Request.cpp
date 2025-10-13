@@ -3,11 +3,12 @@
 Request::Request(const std::string &buffer, const std::vector<Server *> &servers) : _status_code(0)
 {
 	_parseRequest(buffer);
-	std::cout << "Request: " << *this << std::endl;
 	_selectServer(servers);
+	_checkRedirections();
 	_selectLocation();
 	_verifyContentLength();
 	_verifyAllowedMethods();
+	std::cout << "Request: " << *this << std::endl;
 }
 
 Request::~Request(void) {};
@@ -20,6 +21,19 @@ const std::map<std::string, std::string> &Request::getHeaders() const { return _
 const Server *Request::getServer() const { return _server; }
 const Location *Request::getLocation() const { return _location; }
 int Request::getStatusCode() const { return _status_code; }
+
+void Request::_checkRedirections(void)
+{
+	std::map<std::string, std::string> redirections = _server->getRedirections();
+
+	std::map<std::string, std::string>::iterator it = redirections.find(_path);
+	if (it != redirections.end()) //Redirection for this path
+	{
+		_path = it->second;
+		return ;
+	}
+	//No redirections for this path
+}
 
 void Request::_parseRequest(const std::string &buffer)
 {

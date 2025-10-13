@@ -23,6 +23,7 @@ private:
 	void _verifyAllowedMethods(void);
 	void _selectServer(const std::vector<Server *> _servers);
 	void _selectLocation(void);
+	void _checkRedirections(void);
 
 public:
 	Request(const std::string &buffer, const std::vector<Server *> &servers);
