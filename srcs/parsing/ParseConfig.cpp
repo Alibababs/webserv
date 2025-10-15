@@ -105,7 +105,10 @@ static void parseRoot(Server *server, const std::string &value)
         i++;
     if (value[i] != ';')
         throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"root\" directive");
-    server->setRoot(root);
+    if (server->getRoot().empty())
+        server->setRoot(root);
+    else
+        throw std::invalid_argument("Error in configuration file: multiple root directive");
 }
 
 template <typename T>
@@ -212,18 +215,23 @@ static void parseServerName(Server *server, const std::string &value)
     std::string server_name;
     size_t i = 0;
 
-    while (i < value.size() - 1)
+    if (server->getServerNames().empty())
     {
-        while (isspace(value[i]))
-            i++;
-        size_t start = i;
-        while (i < value.size() - 1 && !isspace(value[i]))
-            i++;
-        if (start == i)
-            throw std::invalid_argument("Error in configuration file: invalid argument in \"server_name\" directive");
-        server_name = value.substr(start, i - start);
-        server->setServerName(server_name);
+        while (i < value.size() - 1)
+        {
+            while (isspace(value[i]))
+                i++;
+            size_t start = i;
+            while (i < value.size() - 1 && !isspace(value[i]))
+                i++;
+            if (start == i)
+                throw std::invalid_argument("Error in configuration file: invalid argument in \"server_name\" directive");
+            server_name = value.substr(start, i - start);
+            server->setServerName(server_name);
+        }
     }
+    else
+        throw std::invalid_argument("Error in configuration file: multiple server_name directive");
 }
 
 static void parseMethods(Location *location, const std::string &value)
@@ -275,7 +283,7 @@ static void parseErrorPage(Server *server, const std::string &value)
     while (isspace(value[i]))
         i++;
     if (value[i] != ';' || !key || val.empty())
-        throw std::invalid_argument("Error in configuration file: invalid argument in \"redirection\" directive");
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"error_page\" directive");
     server->setErrorPage(key, val);
 }
 
@@ -298,7 +306,10 @@ static void parseClientMaxBodySize(Server *server, const std::string &value)
         i++;
     if (value[i] != ';')
         throw std::invalid_argument("Error in configuration file: invalid argument in \"client_max_body_size\" directive");
-    server->setClientMaxBodySize(maxbodysize);
+    if (server->getClientMaxBodySize() == 0)
+        server->setClientMaxBodySize(maxbodysize);
+    else
+        throw std::invalid_argument("Error in configuration file: multiple client_max_body_size directive");
 }
 
 static void parseAutoindex(Location *location, const std::string &value)
@@ -326,6 +337,40 @@ static void parseAutoindex(Location *location, const std::string &value)
         location->setAutoindex(false);
     else
         throw std::invalid_argument("Error in configuration file: invalid argument in \"autoindex\" directive");
+}
+
+static void parseCgi(Server *server, const std::string &value)
+{
+    checkSemicolon(value);
+    size_t i = 0;
+    std::string key;
+    std::string val;
+    size_t start;
+
+    while (i < value.size() && isspace(value[i]))
+        i++;
+    start = i;
+    while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    key = value.substr(start, i - start);
+    if (key[0] != '.')
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"cgi_handler\" directive");
+    while (isspace(value[i]))
+        i++;
+    start = i;
+    while (i < value.size() && !isspace(value[i]) && value[i] != ';')
+        i++;
+    if (start == i)
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"cgi_handler\" directive");
+    val = value.substr(start, i - start);
+    while (isspace(value[i]))
+        i++;
+    if (value[i] != ';' || key.empty() || val.empty())
+        throw std::invalid_argument("Error in configuration file: invalid argument in \"cgi_handler\" directive");
+    if (server->getCgi().empty())
+        server->setCgi(key, val);
+    else
+        throw std::invalid_argument("Error in configuration file: multiple cgi_handler directive");
 }
 
 Location *createLocation(const std::string &block)
@@ -432,6 +477,8 @@ Server *createServer(const std::string &block)
                 parseClientMaxBodySize(server, value);
             else if (key == "redirection")
                 parseRedirection(server, value);
+            else if (key == "cgi_handler")
+                parseCgi(server, value);
             else
                 throw std::invalid_argument("Error in configuration file: unknown directive in server block: \"" + key + "\"");
         }

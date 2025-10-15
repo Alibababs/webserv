@@ -20,6 +20,7 @@ void Server::setPort(unsigned int port) { _port = port; }
 void Server::setHost(const std::string &host) { _host = host; }
 void Server::setServerName(const std::string &name) { _server_names.push_back(name); }
 void Server::setErrorPage(int code, const std::string &path) { _error_pages[code] = path; }
+void Server::setCgi(std::string ext, const std::string &path) { _cgi_handler[ext] = path; }
 void Server::setClientMaxBodySize(size_t size) { _client_max_body_size = size; }
 void Server::setLocation(Location *location) { _locations.push_back(location); }
 void Server::setRedirections(std::string &key, const std::string &value) { _redirections[key] = value; }
@@ -28,6 +29,7 @@ void Server::setRedirections(std::string &key, const std::string &value) { _redi
 const std::string &Server::getRoot() const { return _root; }
 const std::vector<std::string> &Server::getServerNames() const { return _server_names; }
 const std::map<int, std::string> &Server::getErrorPages() const { return _error_pages; }
+const std::map<std::string, std::string> &Server::getCgi() const { return _cgi_handler; }
 const std::vector<Location *> &Server::getLocations() const { return _locations; }
 const unsigned int &Server::getPort() const { return _port; }
 const std::string &Server::getHost() const { return _host; }
@@ -76,88 +78,97 @@ void Server::initSockets()
     std::cout << "Server listening on port " << _port << std::endl;
 }
 
-// std::ostream& operator<<(std::ostream& os, const Server& server)
-// {
-//     os << "Server {\n";
+std::ostream &operator<<(std::ostream &os, const Server &server)
+{
+    os << "Server {\n";
 
-//     os << "  root: " << server.getRoot() << "\n";
-//     os << "  host: " << server.getHost() << "\n";
-//     os << "  port: " << server.getPort() << "\n";
+    os << "  root: " << server.getRoot() << "\n";
+    os << "  host: " << server.getHost() << "\n";
+    os << "  port: " << server.getPort() << "\n";
 
-//     os << "  server_names: ";
-//     for (size_t i = 0; i < server.getServerNames().size(); ++i)
-//     {
-//         os << server.getServerNames()[i];
-//         if (i + 1 < server.getServerNames().size())
-//             os << " ";
-//     }
-//     os << "\n";
+    os << "  server_names: ";
+    for (size_t i = 0; i < server.getServerNames().size(); ++i)
+    {
+        os << server.getServerNames()[i];
+        if (i + 1 < server.getServerNames().size())
+            os << " ";
+    }
+    os << "\n";
 
-//     os << "  redirection: ";
-//     for (std::map<std::string, std::string>::const_iterator it = server.getRedirections().begin(); it != server.getRedirections().end(); ++it)
-//     {
-//         os << "[" << it->first << "]=" << it->second << " ";
-//     }
-//     os << "\n";
+    os << "  redirection: ";
+    for (std::map<std::string, std::string>::const_iterator it = server.getRedirections().begin(); it != server.getRedirections().end(); ++it)
+    {
+        os << "[" << it->first << "]=" << it->second << " ";
+    }
+    os << "\n";
 
-//     os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
+    os << "  client_max_body_size: " << server.getClientMaxBodySize() << "\n";
 
-//     os << "  error_pages: ";
-//     for (std::map<int, std::string>::const_iterator it = server.getErrorPages().begin();
-//          it != server.getErrorPages().end();
-//          ++it)
-//     {
-//         os << "[" << it->first << "]=" << it->second << " ";
-//     }
-//     os << "\n";
+    os << "  error_pages: ";
+    for (std::map<int, std::string>::const_iterator it = server.getErrorPages().begin();
+         it != server.getErrorPages().end();
+         ++it)
+    {
+        os << "[" << it->first << "]=" << it->second << " ";
+    }
+    os << "\n";
 
-//     os << "  locations (" << server.getLocations().size() << "):\n";
-//     const std::vector<Location*> &locs = server.getLocations();
+    os << "  cgi_handler: ";
+    for (std::map<std::string, std::string>::const_iterator it = server.getCgi().begin();
+         it != server.getCgi().end();
+         ++it)
+    {
+        os << "[" << it->first << "]=" << it->second << " ";
+    }
+    os << "\n";
 
-//     for (size_t i = 0; i < locs.size(); ++i)
-//     {
-//         os << "    - Location[" << i << "]\n";
+    os << "  locations (" << server.getLocations().size() << "):\n";
+    const std::vector<Location *> &locs = server.getLocations();
 
-//         if (locs[i])
-//         {
-//             os << "      path: " << locs[i]->getPath() << "\n";
+    for (size_t i = 0; i < locs.size(); ++i)
+    {
+        os << "    - Location[" << i << "]\n";
 
-//             os << "      index: ";
-//             const std::vector<std::string> &index = locs[i]->getIndex();
-//             for (size_t i = 0; i < index.size(); ++i)
-//             {
-//                 os << index[i];
-//                 if (i + 1 < index.size())
-//                     os << ", ";
-//             }
-//             os << "\n";
+        if (locs[i])
+        {
+            os << "      path: " << locs[i]->getPath() << "\n";
 
-//             os << "      methods: ";
-//             const std::vector<std::string> &methods = locs[i]->getMethods();
-//             for (size_t m = 0; m < methods.size(); ++m)
-//             {
-//                 os << methods[m];
-//                 if (m + 1 < methods.size())
-//                     os << ", ";
-//             }
-//             os << "\n";
+            os << "      index: ";
+            const std::vector<std::string> &index = locs[i]->getIndex();
+            for (size_t i = 0; i < index.size(); ++i)
+            {
+                os << index[i];
+                if (i + 1 < index.size())
+                    os << ", ";
+            }
+            os << "\n";
 
-//             os << "      redirection: ";
-//             for (std::map<std::string, std::string>::const_iterator it = locs[i]->getRedirections().begin(); it != locs[i]->getRedirections().end(); ++it)
-//             {
-//                 os << "[" << it->first << "]=" << it->second << " ";
-//             }
-//             os << "\n";
+            os << "      methods: ";
+            const std::vector<std::string> &methods = locs[i]->getMethods();
+            for (size_t m = 0; m < methods.size(); ++m)
+            {
+                os << methods[m];
+                if (m + 1 < methods.size())
+                    os << ", ";
+            }
+            os << "\n";
 
-//             os << "      autoindex: ";
-//             if (locs[i]->getAutoindex())
-//                 os << "on";
-//             else
-//                 os << "off";
-//             os << "\n";
-//         }
-//     }
+            os << "      redirection: ";
+            for (std::map<std::string, std::string>::const_iterator it = locs[i]->getRedirections().begin(); it != locs[i]->getRedirections().end(); ++it)
+            {
+                os << "[" << it->first << "]=" << it->second << " ";
+            }
+            os << "\n";
 
-//     os << "}\n";
-//     return os;
-// }
+            os << "      autoindex: ";
+            if (locs[i]->getAutoindex())
+                os << "on";
+            else
+                os << "off";
+            os << "\n";
+        }
+    }
+
+    os << "}\n";
+    return os;
+}
