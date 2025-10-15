@@ -35,7 +35,6 @@ void Response::_handleGetRequest(const Request &request)
 	// CHECK IF FILE IS DIR;
 	// IF DIR --> DIRECTORY LISTING;
 	// ELSE --> BELOW CODE;
-	std::cout << "PATH: [" << path << "]" << std::endl;
 
 	struct stat s;
 	if (stat(path.c_str(), &s) == 0)

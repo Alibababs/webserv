@@ -178,7 +178,7 @@ void Request::_selectLocation(void)
 			_location = _server->getLocations()[i];
 		}
 	}
-	_location = _server->getLocations()[0];
+	// _location = _server->getLocations()[0]; //Why did i put that here?
 }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)
