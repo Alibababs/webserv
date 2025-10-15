@@ -149,18 +149,23 @@ static void parseIndex(Location *location, const std::string &value)
     std::string index;
     size_t i = 0;
 
-    while (i < value.size() - 1)
+    if (location->getIndex().empty())
     {
-        while (isspace(value[i]))
-            i++;
-        size_t start = i;
-        while (i < value.size() - 1 && !isspace(value[i]))
-            i++;
-        if (start == i)
-            throw std::invalid_argument("Error in configuration file: invalid argument in \"index\" directive");
-        index = value.substr(start, i - start);
-        location->setIndex(index);
+        while (i < value.size() - 1)
+        {
+            while (isspace(value[i]))
+                i++;
+            size_t start = i;
+            while (i < value.size() - 1 && !isspace(value[i]))
+                i++;
+            if (start == i)
+                throw std::invalid_argument("Error in configuration file: invalid argument in \"index\" directive");
+            index = value.substr(start, i - start);
+            location->setIndex(index);
+        }
     }
+    else
+        throw std::invalid_argument("Error in configuration file: multiple index directive");
 }
 
 static void parseHost(Server *server, const std::string &value)
@@ -182,7 +187,10 @@ static void parseHost(Server *server, const std::string &value)
         i++;
     if (value[i] != ';')
         throw std::invalid_argument("Error in configuration file: invalid number of arguments in \"host\" directive");
-    server->setHost(host);
+    if (server->getHost().empty())
+        server->setHost(host);
+    else
+        throw std::invalid_argument("Error in configuration file: multiple host directive");
 }
 
 static void parsePort(Server *server, const std::string &value)
@@ -206,7 +214,10 @@ static void parsePort(Server *server, const std::string &value)
         i++;
     if (value[i] != ';')
         throw std::invalid_argument("Error in configuration file: invalid argument in \"port\" directive");
-    server->setPort(port);
+    if (server->getPort() == 0)
+        server->setPort(port);
+    else
+        throw std::invalid_argument("Error in configuration file: multiple port directive");
 }
 
 static void parseServerName(Server *server, const std::string &value)
@@ -240,20 +251,25 @@ static void parseMethods(Location *location, const std::string &value)
     std::string method;
     size_t i = 0;
 
-    while (i < value.size() - 1)
+    if (location->getMethods().empty())
     {
-        while (isspace(value[i]))
-            i++;
-        size_t start = i;
-        while (i < value.size() - 1 && !isspace(value[i]))
-            i++;
-        if (start == i)
-            throw std::invalid_argument("Error in configuration file: invalid argument in \"methods\" directive");
-        method = value.substr(start, i - start);
-        if (method != "GET" && method != "POST" && method != "DELETE")
-            throw std::invalid_argument("Error in configuration file: invalid argument in \"methods\" directive");
-        location->setMethods(method);
+        while (i < value.size() - 1)
+        {
+            while (isspace(value[i]))
+                i++;
+            size_t start = i;
+            while (i < value.size() - 1 && !isspace(value[i]))
+                i++;
+            if (start == i)
+                throw std::invalid_argument("Error in configuration file: invalid argument in \"methods\" directive");
+            method = value.substr(start, i - start);
+            if (method != "GET" && method != "POST" && method != "DELETE")
+                throw std::invalid_argument("Error in configuration file: invalid argument in \"methods\" directive");
+            location->setMethods(method);
+        }
     }
+    else
+        throw std::invalid_argument("Error in configuration file: multiple methods directive");
 }
 
 static void parseErrorPage(Server *server, const std::string &value)
@@ -373,6 +389,32 @@ static void parseCgi(Server *server, const std::string &value)
         throw std::invalid_argument("Error in configuration file: multiple cgi_handler directive");
 }
 
+static void checkRequirements(const Server *server)
+{
+    if (server->getHost().empty())
+        throw std::invalid_argument("Error in configuration file: expected host directive");
+    if (server->getPort() == 0)
+        throw std::invalid_argument("Error in configuration file: expected port directive");
+    if (server->getClientMaxBodySize() == 0)
+        throw std::invalid_argument("Error in configuration file: expected client_max_body_size directive");
+    if (server->getRoot().empty())
+        throw std::invalid_argument("Error in configuration file: expected root directive");
+    if (server->getLocations().empty())
+        throw std::invalid_argument("Error in configuration file: expected location block");
+
+    int flag = 0;
+    const std::vector<Location *> &location = server->getLocations();
+    for (size_t i = 0; i < location.size(); i++)
+    {
+        if (location[i]->getMethods().empty())
+            throw std::invalid_argument("Error in configuration file: expected methods directive in location block");
+        if (location[i]->getPath() == "/")
+            flag = 1;
+    }
+    if (flag != 1)
+        throw std::invalid_argument("Error in configuration file: expected \"location /\" block");
+}
+
 Location *createLocation(const std::string &block)
 {
     Location *location = new Location();
@@ -482,6 +524,7 @@ Server *createServer(const std::string &block)
             else
                 throw std::invalid_argument("Error in configuration file: unknown directive in server block: \"" + key + "\"");
         }
+        checkRequirements(server);
         return server;
     }
     catch (...)
@@ -498,24 +541,34 @@ void parsing(const std::string &path, std::vector<Server *> &servers)
     content = removeComment(content);
     checkBrackets(content);
 
-    size_t i = 0;
-    while (i < content.size())
+    try
     {
-        while (i < content.size() && isspace(content[i]))
-            i++;
-        if (i >= content.size())
-            break;
-        if (content.compare(i, 6, "server") == 0)
+
+        size_t i = 0;
+        while (i < content.size())
         {
-            i += 6;
-            size_t j = i;
-            while (j < content.size() && isspace(content[j]))
-                j++;
-            if (j >= content.size() || content[j] != '{')
-                throw std::invalid_argument("Error in configuration file: expected '{' after 'server'");
-            servers.push_back(createServer(createBlock(content, i)));
+            while (i < content.size() && isspace(content[i]))
+                i++;
+            if (i >= content.size())
+                break;
+            if (content.compare(i, 6, "server") == 0)
+            {
+                i += 6;
+                size_t j = i;
+                while (j < content.size() && isspace(content[j]))
+                    j++;
+                if (j >= content.size() || content[j] != '{')
+                    throw std::invalid_argument("Error in configuration file: expected '{' after 'server'");
+                servers.push_back(createServer(createBlock(content, i)));
+            }
+            else
+                throw std::invalid_argument("Error in configuration file: expected 'server' block");
         }
-        else
-            throw std::invalid_argument("Error in configuration file: expected 'server' block");
+    }
+    catch (...)
+    {
+        for (size_t i = 0; i < servers.size(); i++)
+            delete servers[i];
+        throw;
     }
 }
