@@ -38,8 +38,6 @@ void Request::_checkRedirections(void)
 
 void Request::_parseRequest(const std::string &buffer)
 {
-	std::cout << "The buffer is: [" << buffer << "]" << std::endl;
-
 	if (buffer == "\r\n")
 	{
 		_status_code = 400;
@@ -53,7 +51,6 @@ void Request::_parseRequest(const std::string &buffer)
 	iss >> _method >> _path >> _protocol;
 	i += 2;
 
-	std::cout << "TEST" << std::endl;
 	// Store key-pairs header values into map
 	while (i < buffer.size() && buffer[i] != '\r')
 	{
@@ -73,7 +70,7 @@ void Request::_parseRequest(const std::string &buffer)
 	}
 
 	// Get request's body;
-	if (_method != "GET")
+	if (_method != "GET" && i < buffer.size())
 	{
 		i += 2;
 		size_t j = i;
