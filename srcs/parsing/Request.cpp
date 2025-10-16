@@ -27,13 +27,13 @@ void Request::_checkRedirections(void)
 	std::map<std::string, std::string> redirections = _location->getRedirections();
 
 	std::map<std::string, std::string>::iterator it = redirections.find(_path);
-	if (it != redirections.end()) //Redirection for this path
+	if (it != redirections.end()) // Redirection for this path
 	{
 		_path = it->second;
 		_selectLocation();
-		return ;
+		return;
 	}
-	//No redirections for this path
+	// No redirections for this path
 }
 
 void Request::_parseRequest(const std::string &buffer)
@@ -41,7 +41,7 @@ void Request::_parseRequest(const std::string &buffer)
 	if (buffer == "\r\n")
 	{
 		_status_code = 400;
-		return ;
+		return;
 	}
 
 	// Get first line (Method + Path + Protocol)
@@ -131,7 +131,7 @@ void Request::_verifyAllowedMethods(void)
 	for (size_t i = 0; i < _location->getMethods().size(); i++)
 	{
 		if (_method == _location->getMethods()[i])
-			return ;
+			return;
 	}
 	_status_code = 405;
 }
@@ -140,15 +140,14 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 {
 	std::map<std::string, std::string>::iterator it;
 	it = _headers.find("host");
-
 	if (it == _headers.end())
 	{
 		_server = _servers[0];
 		_status_code = 400; // Host header is missing, sending Bad Request
 		return;
 	}
-	std::string host = it->second.substr(0, it->second.find(':'));
 
+	std::string host = it->second.substr(0, it->second.find(':'));
 	std::vector<Server *>::const_iterator it2;
 	for (it2 = _servers.begin(); it2 != _servers.end(); it2++)
 	{
@@ -161,21 +160,35 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 			}
 		}
 	}
-	_server = _servers[0];
+
+	std::string portStr = it->second.substr(it->second.find(':') + 1, it->second.size());
+	unsigned int port = atoi(portStr.c_str());
+	std::vector<Server *>::const_iterator it3;
+	for (it3 = _servers.begin(); it3 != _servers.end(); it3++)
+	{
+		if (port == (*it3)->getPort())
+		{
+			std::cout << (*it3)->getPort() << std::endl;
+			_server = *it3;
+			return;
+		}
+	}
+	_server = _servers[0]; // sure of this ?
 }
 
 void Request::_selectLocation(void)
 {
 	size_t prev_loc = 0;
 
-	for (size_t i = 0; i < _server->getLocations().size(); i++)
+	std::vector<Location *> location = _server->getLocations();
+	for (size_t i = 0; i < location.size(); i++)
 	{
-		std::string loc_path = _server->getLocations()[i]->getPath();
+		std::string loc_path = location[i]->getPath();
 
 		if (_path.find(loc_path) == 0 && loc_path.length() > prev_loc)
 		{
 			prev_loc = loc_path.length();
-			_location = _server->getLocations()[i];
+			_location = location[i];
 		}
 	}
 	// _location = _server->getLocations()[0]; //Why did i put that here?
