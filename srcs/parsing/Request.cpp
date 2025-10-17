@@ -1,11 +1,12 @@
 #include "../../includes/Request.hpp"
 
-Request::Request(const std::string &buffer, const std::vector<Server *> &servers) : _status_code(0)
+Request::Request(const std::string &buffer, const std::vector<Server *> &servers) : _status_code(0), _dir_listing(false)
 {
 	_parseRequest(buffer);
 	_selectServer(servers);
 	_selectLocation();
 	_checkRedirections();
+	_checkDirectory();
 	_verifyContentLength();
 	_verifyAllowedMethods();
 	std::cout << "Request: " << *this << std::endl;
@@ -21,6 +22,44 @@ const std::map<std::string, std::string> &Request::getHeaders() const { return _
 const Server *Request::getServer() const { return _server; }
 const Location *Request::getLocation() const { return _location; }
 int Request::getStatusCode() const { return _status_code; }
+bool Request::getDirListing() const { return _dir_listing; }
+
+void Request::_checkDirectory(void)
+{
+	std::string path_test = _server->getRoot() + _path;
+
+	struct stat s;
+	if (stat(path_test.c_str(), &s) == 0)
+	{
+		if (s.st_mode & S_IFDIR)
+		{
+			if (_location->getIndex().size() != 0)
+			{
+				for (size_t i = 0; i < _location->getIndex().size(); i++)
+				{
+					path_test = _server->getRoot() + _path + _location->getIndex()[i];
+					if (access(path_test.c_str(), F_OK) == 0)
+					{
+						_path = path_test;
+						return ;
+					}
+				}
+			}
+			if (_location->getAutoindex() == true)
+			{
+				_path = _server->getRoot() + _path;
+				_dir_listing = true;
+				return ;
+			}
+			_status_code = 404;
+		}
+		else
+		{
+			_path = _server->getRoot() + _path;
+			return ;
+		}
+	}
+}
 
 void Request::_checkRedirections(void)
 {
@@ -168,7 +207,7 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 	{
 		if (port == (*it3)->getPort())
 		{
-			std::cout << (*it3)->getPort() << std::endl;
+			// std::cout << (*it3)->getPort() << std::endl;
 			_server = *it3;
 			return;
 		}
@@ -191,6 +230,7 @@ void Request::_selectLocation(void)
 			_location = location[i];
 		}
 	}
+	// std::cout << "Selected location: [" << _location->getPath() << "]" << std::endl;
 	// _location = _server->getLocations()[0]; //Why did i put that here?
 }
 

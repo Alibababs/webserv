@@ -17,6 +17,7 @@ private:
 	const Location *_location;
 
 	int _status_code;
+	bool _dir_listing;
 
 	void _parseRequest(const std::string &buffer);
 	void _verifyContentLength(void);
@@ -24,6 +25,7 @@ private:
 	void _selectServer(const std::vector<Server *> _servers);
 	void _selectLocation(void);
 	void _checkRedirections(void);
+	void _checkDirectory(void);
 
 public:
 	Request(const std::string &buffer, const std::vector<Server *> &servers);
@@ -38,6 +40,7 @@ public:
 	const Server *getServer() const;
 	const Location *getLocation() const;
 	int getStatusCode() const;
+	bool getDirListing() const;
 };
 
 std::ostream &operator<<(std::ostream &os, const Request &req);
