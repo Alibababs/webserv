@@ -16,6 +16,7 @@ private:
 
 	void _handleNewConnection(Server *server, Epoll &epoll);
 	void _handleClientEvent(int clientFd, Epoll &epoll);
+	void _cleanupClient(int clientFd);
 
 public:
 	WebServer(const std::string &configFile);
