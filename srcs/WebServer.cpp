@@ -19,8 +19,6 @@ WebServer::~WebServer()
     for (size_t i = 0; i < _servers.size(); i++)
     {
         _cleanupClient(_servers[i]->getFd());
-        // _epoll.remove(_servers[i]->getFd());
-        // close(_servers[i]->getFd());
         delete _servers[i];
     }
 }
@@ -102,9 +100,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     }
     else if (bytesRead == 0)
     {
-        _epoll.remove(clientFd);
-        _dataRecv.erase(clientFd);
-        close(clientFd);
+        _cleanupClient(clientFd);
         return;
     }
     else
