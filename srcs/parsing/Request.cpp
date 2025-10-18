@@ -26,38 +26,34 @@ bool Request::getDirListing() const { return _dir_listing; }
 
 void Request::_checkDirectory(void)
 {
-	std::string path_test = _server->getRoot() + _path;
+	std::string path_with_root = _server->getRoot() + _path;
 
 	struct stat s;
-	if (stat(path_test.c_str(), &s) == 0)
+	if (stat(path_with_root.c_str(), &s) == 0 && S_ISDIR(s.st_mode))
 	{
-		if (s.st_mode & S_IFDIR)
+		if (!_location->getIndex().empty())
 		{
-			if (_location->getIndex().size() != 0)
+			for (size_t i = 0; i < _location->getIndex().size(); i++)
 			{
-				for (size_t i = 0; i < _location->getIndex().size(); i++)
+				std::string index_path = path_with_root + _location->getIndex()[i];
+				if (access(index_path.c_str(), F_OK) == 0)
 				{
-					path_test = _server->getRoot() + _path + _location->getIndex()[i];
-					if (access(path_test.c_str(), F_OK) == 0)
-					{
-						_path = path_test;
-						return ;
-					}
+					_path = index_path;
+					return;
 				}
 			}
-			if (_location->getAutoindex() == true)
-			{
-				_path = _server->getRoot() + _path;
-				_dir_listing = true;
-				return ;
-			}
-			_status_code = 404;
 		}
-		else
+		if (_location->getAutoindex())
 		{
-			_path = _server->getRoot() + _path;
-			return ;
+			_path = path_with_root;
+			_dir_listing = true;
+			return;
 		}
+		_status_code = 404;
+	}
+	else
+	{
+		_path = path_with_root;
 	}
 }
 

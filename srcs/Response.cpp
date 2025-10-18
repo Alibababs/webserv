@@ -70,13 +70,7 @@ void Response::_handleDirectoryListing(const Request &request)
 
 void Response::_handlePostRequest(const Request &request)
 {
-	std::string serving_dir = _server->getRoot();
-	std::string path;
-
-	if (request.getPath().find(serving_dir) == 0)
-		path = request.getPath();
-	else
-		path = serving_dir + request.getPath();
+	std::string path = request.getPath();
 	std::cout << path << std::endl;
 
 	if (access(path.c_str(), F_OK) == 0)
@@ -101,13 +95,7 @@ void Response::_handlePostRequest(const Request &request)
 
 void Response::_handleDeleteRequest(const Request &request)
 {
-	std::string serving_dir = _server->getRoot();
-	std::string path;
-
-	if (request.getPath().find(serving_dir) == 0)
-		path = request.getPath();
-	else
-		path = serving_dir + request.getPath();
+	std::string path = request.getPath();
 	std::cout << path << std::endl;
 
 	struct stat s;
