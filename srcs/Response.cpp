@@ -33,7 +33,7 @@ void Response::_handleGetRequest(const Request &request)
 	if (request.getDirListing() == true)
 	{
 		_handleDirectoryListing(request);
-		return ;
+		return;
 	}
 	else
 	{
@@ -47,7 +47,7 @@ void Response::_handleGetRequest(const Request &request)
 		buffer << file.rdbuf();
 		file.close();
 		_sendResponse(200, buffer.str(), _getContentType(path));
-		return ;
+		return;
 	}
 }
 
@@ -71,7 +71,12 @@ void Response::_handleDirectoryListing(const Request &request)
 void Response::_handlePostRequest(const Request &request)
 {
 	std::string serving_dir = _server->getRoot();
-	std::string path = serving_dir + request.getPath();
+	std::string path;
+
+	if (request.getPath().find(serving_dir) == 0)
+		path = request.getPath();
+	else
+		path = serving_dir + request.getPath();
 	std::cout << path << std::endl;
 
 	if (access(path.c_str(), F_OK) == 0)
@@ -97,7 +102,12 @@ void Response::_handlePostRequest(const Request &request)
 void Response::_handleDeleteRequest(const Request &request)
 {
 	std::string serving_dir = _server->getRoot();
-	std::string path = serving_dir + request.getPath();
+	std::string path;
+
+	if (request.getPath().find(serving_dir) == 0)
+		path = request.getPath();
+	else
+		path = serving_dir + request.getPath();
 	std::cout << path << std::endl;
 
 	struct stat s;
@@ -177,7 +187,7 @@ void Response::_sendErrorResponse(int statusCode)
 	std::map<int, std::string> error_pages = _server->getErrorPages();
 	std::map<int, std::string>::iterator it = error_pages.find(statusCode);
 
-	while (it != error_pages.end()) //Found a .conf redirection page
+	while (it != error_pages.end()) // Found a .conf redirection page
 	{
 		std::string error_file = it->second;
 		std::ifstream file(error_file.c_str());
@@ -187,9 +197,8 @@ void Response::_sendErrorResponse(int statusCode)
 		buffer << file.rdbuf();
 		file.close();
 		_sendResponse(statusCode, buffer.str(), "text/html");
-		return ;
+		return;
 	}
-
 
 	std::string statusMessage = _getStatusMessage(statusCode);
 	std::stringstream responseStream;
