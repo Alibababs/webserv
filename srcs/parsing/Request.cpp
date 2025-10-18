@@ -9,7 +9,7 @@ Request::Request(const std::string &buffer, const std::vector<Server *> &servers
 	_checkDirectory();
 	_verifyContentLength();
 	_verifyAllowedMethods();
-	std::cout << "Request: " << *this << std::endl;
+	// std::cout << "Request: " << *this << std::endl;
 }
 
 Request::~Request(void) {};
@@ -31,7 +31,7 @@ void Request::_checkDirectory(void)
 	struct stat s;
 	if (stat(path_with_root.c_str(), &s) == 0 && S_ISDIR(s.st_mode))
 	{
-		if (!_location->getIndex().empty())
+		if (_method != "DELETE" && !_location->getIndex().empty())
 		{
 			for (size_t i = 0; i < _location->getIndex().size(); i++)
 			{
@@ -55,6 +55,7 @@ void Request::_checkDirectory(void)
 	{
 		_path = path_with_root;
 	}
+	// std::cout << _path << std::endl;
 }
 
 void Request::_checkRedirections(void)

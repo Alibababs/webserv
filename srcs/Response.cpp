@@ -114,11 +114,6 @@ void Response::_handleDeleteRequest(const Request &request)
 		_sendErrorResponse(403);
 		return;
 	}
-	if (path.find(".html") != std::string::npos || path.find(".ico") != std::string::npos)
-	{
-		_sendErrorResponse(400);
-		return;
-	}
 	if (std::remove(path.c_str()) != 0)
 	{
 		_sendErrorResponse(500);

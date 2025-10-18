@@ -109,8 +109,8 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         std::string bufferStr = buffer;
         _dataRecv[clientFd] += bufferStr;
 
-        // std::cout << "Request received: " << std::endl
-        //         << bufferStr << std::endl; // Show request (delete later)
+        std::cout << "Request received: " << std::endl
+                  << bufferStr << std::endl; // Show request (delete later)
 
         if (recvIsComplete(_dataRecv[clientFd]) == false)
             return;
