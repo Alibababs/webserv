@@ -184,36 +184,29 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 
 	std::string host_header = host_it->second;
 	std::string host = host_header.substr(0, host_header.find(':'));
-	std::string port_str;
 	size_t colon = host_header.find(':');
+	unsigned int port;
 	if (colon != std::string::npos)
-	{
-		port_str = host_header.substr(colon + 1);
-	}
-	unsigned int port = atoi(port_str.c_str());
+		port = atoi(host_header.substr(colon + 1).c_str());
 
-	std::vector<Server *> servers_on_same_port;
+	std::vector<Server *> same_port;
 	for (std::vector<Server *>::const_iterator it = _servers.begin(); it != _servers.end(); ++it)
-	{
 		if ((*it)->getPort() == port)
-		{
-			servers_on_same_port.push_back(*it);
-		}
-	}
+			same_port.push_back(*it);
 
-	if (servers_on_same_port.empty())
+	if (same_port.empty())
 	{
 		_server = _servers[0];
 		return;
 	}
-	if (servers_on_same_port.size() == 1)
+	if (same_port.size() == 1)
 	{
-		_server = servers_on_same_port[0];
+		_server = same_port[0];
 		return;
 	}
 	// If servers have a same port -> select by server_name
-	for (std::vector<Server *>::const_iterator it = servers_on_same_port.begin();
-		 it != servers_on_same_port.end(); it++)
+	for (std::vector<Server *>::const_iterator it = same_port.begin();
+		 it != same_port.end(); it++)
 	{
 		const std::vector<std::string> &server_names = (*it)->getServerNames();
 		for (size_t i = 0; i < server_names.size(); i++)
@@ -225,7 +218,7 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 			}
 		}
 	}
-	_server = servers_on_same_port[0];
+	_server = same_port[0];
 }
 
 void Request::_selectLocation(void)
