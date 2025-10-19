@@ -174,42 +174,58 @@ void Request::_verifyAllowedMethods(void)
 
 void Request::_selectServer(const std::vector<Server *> _servers)
 {
-	std::map<std::string, std::string>::iterator it;
-	it = _headers.find("host");
-	if (it == _headers.end())
+	std::map<std::string, std::string>::iterator host_it = _headers.find("host");
+	if (host_it == _headers.end())
 	{
 		_server = _servers[0];
-		_status_code = 400; // Host header is missing, sending Bad Request
+		_status_code = 400;
 		return;
 	}
 
-	std::string host = it->second.substr(0, it->second.find(':'));
-	std::vector<Server *>::const_iterator it2;
-	for (it2 = _servers.begin(); it2 != _servers.end(); it2++)
+	std::string host_header = host_it->second;
+	std::string host = host_header.substr(0, host_header.find(':'));
+	std::string port_str;
+	size_t colon = host_header.find(':');
+	if (colon != std::string::npos)
 	{
-		for (size_t i = 0; i < (*it2)->getServerNames().size(); i++)
+		port_str = host_header.substr(colon + 1);
+	}
+	unsigned int port = atoi(port_str.c_str());
+
+	std::vector<Server *> servers_on_same_port;
+	for (std::vector<Server *>::const_iterator it = _servers.begin(); it != _servers.end(); ++it)
+	{
+		if ((*it)->getPort() == port)
 		{
-			if (host == (*it2)->getServerNames()[i])
+			servers_on_same_port.push_back(*it);
+		}
+	}
+
+	if (servers_on_same_port.empty())
+	{
+		_server = _servers[0];
+		return;
+	}
+	if (servers_on_same_port.size() == 1)
+	{
+		_server = servers_on_same_port[0];
+		return;
+	}
+	// If servers have a same port -> select by server_name
+	for (std::vector<Server *>::const_iterator it = servers_on_same_port.begin();
+		 it != servers_on_same_port.end(); it++)
+	{
+		const std::vector<std::string> &server_names = (*it)->getServerNames();
+		for (size_t i = 0; i < server_names.size(); i++)
+		{
+			if (host == server_names[i])
 			{
-				_server = *it2;
+				_server = *it;
 				return;
 			}
 		}
 	}
-
-	std::string portStr = it->second.substr(it->second.find(':') + 1, it->second.size());
-	unsigned int port = atoi(portStr.c_str());
-	std::vector<Server *>::const_iterator it3;
-	for (it3 = _servers.begin(); it3 != _servers.end(); it3++)
-	{
-		if (port == (*it3)->getPort())
-		{
-			// std::cout << (*it3)->getPort() << std::endl;
-			_server = *it3;
-			return;
-		}
-	}
-	_server = _servers[0]; // sure of this ?
+	_server = servers_on_same_port[0];
 }
 
 void Request::_selectLocation(void)
