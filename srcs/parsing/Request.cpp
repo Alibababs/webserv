@@ -114,6 +114,10 @@ void Request::_parseRequest(const std::string &buffer)
 		_body = buffer.substr(j, i - j);
 	}
 
+	std::map<std::string, std::string>::iterator it = _headers.find("transfer-encoding");
+	if (it != _headers.end() && it->second.find("chunked") != std::string::npos)
+		_unchunkBody();
+
 	if (_protocol.empty() || _protocol != "HTTP/1.1")
 	{
 		_status_code = 400;
@@ -252,4 +256,39 @@ std::ostream &operator<<(std::ostream &os, const Request &req)
 	os << "Body: {\n"
 	   << req.getBody() << "\n}" << std::endl;
 	return os;
+}
+
+void Request::_unchunkBody()
+{
+	std::string result;
+	size_t i = 0;
+
+	while (i < _body.size())
+	{
+		size_t endLine = _body.find("\r\n", i);
+		if (endLine == std::string::npos)
+			break;
+
+		std::string chunkSizeStr = _body.substr(i, endLine - i);
+
+		size_t semicolon = chunkSizeStr.find(';');
+		if (semicolon != std::string::npos)
+			chunkSizeStr = chunkSizeStr.substr(0, semicolon);
+
+		size_t chunkSize = 0;
+		std::stringstream ss;
+		ss << std::hex << chunkSizeStr;
+		ss >> chunkSize;
+
+		if (chunkSize == 0)
+			break;
+
+		i = endLine + 2;
+		if (i + chunkSize > _body.size())
+			break;
+
+		result += _body.substr(i, chunkSize);
+		i += chunkSize + 2;
+	}
+	_body = result;
 }

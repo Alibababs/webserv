@@ -26,6 +26,7 @@ private:
 	void _selectLocation(void);
 	void _checkRedirections(void);
 	void _checkDirectory(void);
+	void _unchunkBody(void);
 
 public:
 	Request(const std::string &buffer, const std::vector<Server *> &servers);
