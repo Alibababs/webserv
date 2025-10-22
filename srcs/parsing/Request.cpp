@@ -194,15 +194,10 @@ void Request::_selectServer(const std::vector<Server *> _servers)
 		port = atoi(host_header.substr(colon + 1).c_str());
 
 	std::vector<Server *> same_port;
-	for (std::vector<Server *>::const_iterator it = _servers.begin(); it != _servers.end(); ++it)
+	for (std::vector<Server *>::const_iterator it = _servers.begin(); it != _servers.end(); it++)
 		if ((*it)->getPort() == port)
 			same_port.push_back(*it);
 
-	if (same_port.empty())
-	{
-		_server = _servers[0];
-		return;
-	}
 	if (same_port.size() == 1)
 	{
 		_server = same_port[0];
