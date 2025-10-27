@@ -4,6 +4,8 @@ Response::Response(const Request &request) : _server(request.getServer())
 {
 	_response = "";
 
+	std::cout << "Request: " << request << std::endl;
+
 	std::string method = request.getMethod();
 	int status_code = request.getStatusCode();
 
@@ -11,7 +13,11 @@ Response::Response(const Request &request) : _server(request.getServer())
 		_sendErrorResponse(status_code);
 	else
 	{
-		if (method == "GET")
+		if (_isCGI(request))
+		{
+			CGIProcess proc(request);
+		}
+		else if (method == "GET")
 			_handleGetRequest(request);
 		else if (method == "POST")
 			_handlePostRequest(request);
@@ -25,6 +31,18 @@ Response::Response(const Request &request) : _server(request.getServer())
 Response::~Response() {}
 
 const std::string &Response::getResponse() const { return _response; }
+
+bool Response::_isCGI(const Request &request)
+{
+	std::map<std::string, std::string> cgi_conf = request.getServer()->getCgi();
+	std::map<std::string, std::string>::iterator it = cgi_conf.begin();
+
+	std::string ext = it->first;
+	if (request.getPath().find(ext) != std::string::npos)
+		return (true);
+	else
+		return (false);
+}
 
 void Response::_handleGetRequest(const Request &request)
 {

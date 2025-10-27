@@ -20,6 +20,7 @@ SRC_FILES	=	main				\
 				WebServer			\
 				Epoll				\
 				Response			\
+				CGIProcess
 
 SRC_DIR		= 	./srcs/
 

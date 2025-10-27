@@ -3,6 +3,7 @@
 
 #include "main.hpp"
 #include "Request.hpp"
+#include "CGIProcess.hpp"
 
 class Response
 {
@@ -20,6 +21,7 @@ private:
     void _handlePostRequest(const Request &request);
     void _handleDeleteRequest(const Request &request);
 	void _handleDirectoryListing(const Request &request);
+	bool _isCGI(const Request &request);
 
 public:
     Response(const Request &request);

@@ -19,6 +19,7 @@
 #include <cerrno>
 #include <sstream>
 #include <dirent.h>
+#include <stdlib.h>
 
 #include "Server.hpp"
 class Server;
