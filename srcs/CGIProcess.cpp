@@ -3,10 +3,35 @@
 CGIProcess::CGIProcess(const Request &request) : _request(&request)
 {
 	_setupEnv();
+	std::cout << "THIS IS A CGI REQUEST" << std::endl;
+	_convert_map_to_envp();
 }
 
 CGIProcess::~CGIProcess(void)
 {
+}
+
+void CGIProcess::_convert_map_to_envp(void)
+{
+	int	size = _env_map.size();
+	char **env_char = (char**)malloc(sizeof(char*) * size);
+	std::string temp;
+
+	int i = 0;
+	for (std::map<std::string, std::string>::iterator it = _env_map.begin(); it != _env_map.end(); it++)
+	{
+		temp = it->first + '=' + it->second;
+		env_char[i] = strdup(temp.c_str());
+		i++;
+	}
+	
+	_envp = env_char;
+
+	// i = 0;
+	// while (_envp[i++])
+	// {
+	// 	std::cout << "ENV[" << i << "]: " << _envp[i] << std::endl;
+	// }
 }
 
 void CGIProcess::_setupEnv(void)
@@ -62,6 +87,8 @@ void CGIProcess::_setupEnv(void)
 
 	std::string path_absol = path.substr(1, path.length());
 	env_map.insert(std::make_pair("SCRIPT_FILENAME", path_absol));
+
+	_env_map = env_map;
 
 	// std::cout << "ENV_MAP: " << std::endl;
 	// for (std::map<std::string, std::string>::iterator it2 = env_map.begin(); it2 != env_map.end(); it2++)
