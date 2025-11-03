@@ -2,19 +2,53 @@
 
 CGIProcess::CGIProcess(const Request &request) : _request(&request)
 {
-	_setupEnv();
-	std::cout << "THIS IS A CGI REQUEST" << std::endl;
-	_convert_map_to_envp();
+	try {
+		_setupEnv();
+		std::cout << "THIS IS A CGI REQUEST" << std::endl;
+		_convert_map_to_envp();
+		_make_args();
+	}
+	catch (std::exception &e) {
+		std::cout << e.what() << std::endl;
+	}
 }
 
 CGIProcess::~CGIProcess(void)
 {
 }
 
+void CGIProcess::_make_args(void)
+{
+	std::map<std::string, std::string> cgi_handler = _request->getServer()->getCgi();
+	std::map<std::string, std::string>::iterator it = cgi_handler.begin();
+	std::string interpreter = it->second;
+	
+	std::cout << "Interpreter is: [" << interpreter << "]" << std::endl;
+	std::cout << "Path of script is: [" << _request->getPath() << "]" << std::endl;
+
+	char **args = (char**)malloc(sizeof(char*) * 3);
+	if (!args)
+		throw std::runtime_error("Failed to allocate memory using malloc.");
+	args[0] = strdup(interpreter.c_str());
+	args[1] = strdup(_request->getPath().c_str());
+	args[2] = NULL;
+
+	_args = args;
+
+	// int i = 0;
+	// while (args[i])
+	// {
+	// 	std::cout << "ARGS[" << i << "]: " << args[i] << std::endl;
+	// 	i++;
+	// }
+}
+
 void CGIProcess::_convert_map_to_envp(void)
 {
 	int	size = _env_map.size();
-	char **env_char = (char**)malloc(sizeof(char*) * size);
+	char **env_char = (char**)malloc(sizeof(char*) * size + 1);
+	if (!env_char)
+		throw std::runtime_error("Failed to allocate memory using malloc.");
 	std::string temp;
 
 	int i = 0;
@@ -24,7 +58,8 @@ void CGIProcess::_convert_map_to_envp(void)
 		env_char[i] = strdup(temp.c_str());
 		i++;
 	}
-	
+	env_char[i] = NULL;
+
 	_envp = env_char;
 
 	// i = 0;
