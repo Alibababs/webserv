@@ -9,6 +9,7 @@ class CGIProcess
 	private:
 		int _pipe_to_cgi[2];
 		int _pipe_from_cgi[2];
+		int _pid;
 		char** _envp;
 		char** _args;
 		std::map<std::string, std::string> _env_map;
@@ -17,6 +18,7 @@ class CGIProcess
 		void _setupEnv(void);
 		void _convert_map_to_envp(void);
 		void _make_args(void);
+		void _exec(void);
 	public:
 		CGIProcess(const Request &request);
 		~CGIProcess(void);

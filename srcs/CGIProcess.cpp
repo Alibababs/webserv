@@ -7,6 +7,7 @@ CGIProcess::CGIProcess(const Request &request) : _request(&request)
 		std::cout << "THIS IS A CGI REQUEST" << std::endl;
 		_convert_map_to_envp();
 		_make_args();
+		// _exec();
 	}
 	catch (std::exception &e) {
 		std::cout << e.what() << std::endl;
@@ -16,6 +17,53 @@ CGIProcess::CGIProcess(const Request &request) : _request(&request)
 CGIProcess::~CGIProcess(void)
 {
 }
+
+// void CGIProcess::_exec(void)
+// {
+// 	if (pipe(_pipe_to_cgi) != 0)
+// 		throw std::runtime_error("Failed to create pipe.");
+// 	Server::setNonBlocking(_pipe_to_cgi[0]);
+// 	Server::setNonBlocking(_pipe_to_cgi[1]);
+	
+// 	if (pipe(_pipe_from_cgi) != 0)
+// 	{
+// 		close(_pipe_to_cgi[0]);
+// 		close(_pipe_to_cgi[1]);
+// 		throw std::runtime_error("Failed to create pipe.");
+// 	}
+// 	Server::setNonBlocking(_pipe_from_cgi[0]);
+// 	Server::setNonBlocking(_pipe_from_cgi[1]);
+
+// 	_pid = fork();
+// 	if (_pid == -1)
+// 		throw std::runtime_error("Failed to fork.");
+// 	else if (_pid == 0)
+// 	{
+// 		close(_pipe_to_cgi[1]);
+// 		dup2(_pipe_to_cgi[0], STDIN_FILENO);
+// 		close(_pipe_to_cgi[0]);
+// 		close(_pipe_from_cgi[0]);
+// 		dup2(_pipe_from_cgi[1], STDOUT_FILENO);
+// 		close(_pipe_from_cgi[1]);
+
+// 		if (execve(_args[0], _args, _envp) == -1)
+// 			throw std::runtime_error("execve failed.");
+// 	}
+// 	else if (_pid > 0)
+// 	{
+// 		close(_pipe_to_cgi[0]);
+// 		close(_pipe_from_cgi[1]);
+// 	}
+
+// 	int nb_read = -1;
+// 	char buf[BUFFER_SIZE + 1];
+// 	while (nb_read != 0)
+// 	{
+// 		nb_read = read(_pipe_from_cgi[0], buf, BUFFER_SIZE);
+// 		buf[nb_read] = '\0';
+// 		std::cout << "Content: " << buf << std::endl;
+// 	}
+// }
 
 void CGIProcess::_make_args(void)
 {
