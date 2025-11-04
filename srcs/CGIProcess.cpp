@@ -252,12 +252,10 @@ void CGIProcess::_setupEnv(void)
 	std::map<std::string, std::string> env_map;
 
 	std::string key;
-	std::string value;
 
 	for (std::map<std::string, std::string>::iterator it = headers_map.begin(); it != headers_map.end(); it++)
 	{
 		key = "HTTP_";
-		value = it->second;
 		for (size_t i = 0; i < it->first.length(); i++)
 		{
 			if (isalpha(it->first[i]) && islower(it->first[i]))
@@ -267,14 +265,14 @@ void CGIProcess::_setupEnv(void)
 			else
 				key += (it->first[i]);
 		}
-		env_map.insert(std::make_pair(key, value));
+		env_map[key] = it->second;
 	}
 
 	env_map["GATEWAY_INTERFACE"] = "CGI/1.1";
 	env_map["SERVER_PROTOCOL"] = "HTTP/1.1";
 	env_map["REQUEST_METHOD"] = _request->getMethod();
 	env_map["SERVER_NAME"] = _request->getServer()->getHost();
-
+	
 	std::stringstream port_stream;
 	port_stream << _request->getServer()->getPort();
 	env_map["SERVER_PORT"] = port_stream.str();
@@ -290,11 +288,10 @@ void CGIProcess::_setupEnv(void)
 	env_map["PATH_TRANSLATED"] = "";
 	env_map["QUERY_STRING"] = "";
 
-	std::map<std::string, std::string> headers = _request->getHeaders();
-	if (headers.find("content-type") != headers.end())
-		env_map["CONTENT_TYPE"] = headers["content-type"];
-	if (headers.find("content-length") != headers.end())
-		env_map["CONTENT_LENGTH"] = headers["content-length"];
+	if (headers_map.find("content-type") != headers_map.end())
+		env_map["CONTENT_TYPE"] = headers_map["content-type"];
+	if (headers_map.find("content-length") != headers_map.end())
+		env_map["CONTENT_LENGTH"] = headers_map["content-length"];
 
 	_env_map = env_map;
 }
