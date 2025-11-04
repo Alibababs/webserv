@@ -146,20 +146,6 @@ bool CGIProcess::readOutput(void)
 	if (_finished)
 		return true;
 
-	int status;
-	pid_t result = waitpid(_pid, &status, WNOHANG);
-	if (result > 0)
-	{
-		if (WIFEXITED(status) && WEXITSTATUS(status) == 0)
-		{
-			std::cout << "CGI process terminated successfully" << std::endl;
-			_success = true;
-		}
-		else
-			std::cout << "CGI process terminated with errors" << std::endl;
-		_finished = true;
-	}
-
 	char buf[BUFFER_SIZE + 1];
 	ssize_t nb_read = read(_pipe_from_cgi[0], buf, BUFFER_SIZE);
 
@@ -171,14 +157,23 @@ bool CGIProcess::readOutput(void)
 	}
 	else if (nb_read == 0)
 	{
+		int status;
+		pid_t result = waitpid(_pid, &status, WNOHANG);
+		if (result > 0)
+		{
+			if (WIFEXITED(status) && WEXITSTATUS(status) == 0)
+				_success = true;
+			else
+				_success = false;
+		}
+		else if (result == 0)
+			_success = false;
+		
 		_finished = true;
-		_success = true;
 		return true;
 	}
 	else
 		return false;
-
-	return _finished;
 }
 
 void CGIProcess::_make_args(void)
