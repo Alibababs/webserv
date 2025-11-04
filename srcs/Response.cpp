@@ -13,11 +13,7 @@ Response::Response(const Request &request) : _server(request.getServer())
 		_sendErrorResponse(status_code);
 	else
 	{
-		if (_isCGI(request))
-		{
-			CGIProcess proc(request);
-		}
-		else if (method == "GET")
+		if (method == "GET")
 			_handleGetRequest(request);
 		else if (method == "POST")
 			_handlePostRequest(request);
@@ -31,18 +27,6 @@ Response::Response(const Request &request) : _server(request.getServer())
 Response::~Response() {}
 
 const std::string &Response::getResponse() const { return _response; }
-
-bool Response::_isCGI(const Request &request)
-{
-	std::map<std::string, std::string> cgi_conf = request.getServer()->getCgi();
-	std::map<std::string, std::string>::iterator it = cgi_conf.begin();
-
-	std::string ext = it->first;
-	if (request.getPath().find(ext) != std::string::npos)
-		return (true);
-	else
-		return (false);
-}
 
 void Response::_handleGetRequest(const Request &request)
 {
@@ -229,4 +213,32 @@ void Response::_sendResponse(int statusCode, const std::string &body, const std:
 	responseStream << body;
 
 	_response = responseStream.str();
+}
+
+std::string Response::formatCGIResponse(const std::string &cgiOutput, bool success)
+{
+	if (!success || cgiOutput.empty())
+	{
+		std::stringstream ss;
+		ss << "HTTP/1.1 500 Internal Server Error\r\n";
+		ss << "Content-Type: text/html\r\n";
+		ss << "Connection: close\r\n\r\n";
+		ss << "<html><body><h1>500 Internal Server Error</h1></body></html>";
+		return ss.str();
+	}
+
+	if (cgiOutput.find("HTTP/") == 0)
+		return cgiOutput;
+
+	if (cgiOutput.find("Content-Type:") != std::string::npos ||
+		cgiOutput.find("content-type:") != std::string::npos)
+		return "HTTP/1.1 200 OK\r\n" + cgiOutput;
+
+	std::stringstream ss;
+	ss << "HTTP/1.1 200 OK\r\n";
+	ss << "Content-Type: text/html\r\n";
+	ss << "Content-Length: " << cgiOutput.size() << "\r\n";
+	ss << "Connection: close\r\n\r\n";
+	ss << cgiOutput;
+	return ss.str();
 }

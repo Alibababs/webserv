@@ -16,6 +16,14 @@ WebServer::WebServer(const std::string &configFile)
 
 WebServer::~WebServer()
 {
+    for (std::map<int, CGIContext *>::iterator it = _cgiContexts.begin(); it != _cgiContexts.end(); it++)
+    {
+        delete it->second->process;
+        delete it->second->request;
+        delete it->second;
+    }
+    _cgiContexts.clear();
+
     for (size_t i = 0; i < _servers.size(); i++)
     {
         _cleanupClient(_servers[i]->getFd());
@@ -28,6 +36,66 @@ void WebServer::_cleanupClient(int clientFd)
     _epoll.remove(clientFd);
     close(clientFd);
     _dataRecv.erase(clientFd);
+}
+
+void WebServer::_cleanupCGI(int pipeFd)
+{
+    std::map<int, CGIContext *>::iterator it = _cgiContexts.find(pipeFd);
+    if (it == _cgiContexts.end())
+        return;
+
+    CGIContext *ctx = it->second;
+    _epoll.remove(pipeFd);
+    close(pipeFd);
+    delete ctx->process;
+    delete ctx->request;
+    delete ctx;
+    _cgiContexts.erase(it);
+}
+
+void WebServer::_sendResponse(int clientFd, const std::string &response)
+{
+    ssize_t totalToSend = static_cast<ssize_t>(response.size());
+    ssize_t totalSent = 0;
+    
+    while (totalSent < totalToSend)
+    {
+        ssize_t bytesSent = send(clientFd,
+                                 response.c_str() + totalSent,
+                                 static_cast<size_t>(totalToSend - totalSent),
+                                 0);
+        if (bytesSent <= 0)
+        {
+            std::cerr << "Error: send failed or connection closed" << std::endl;
+            break;
+        }
+        totalSent += bytesSent;
+    }
+}
+
+void WebServer::_handleCGIEvent(int pipeFd)
+{
+    std::map<int, CGIContext *>::iterator it = _cgiContexts.find(pipeFd);
+    if (it == _cgiContexts.end())
+        return;
+
+    CGIContext *ctx = it->second;
+
+    bool finished = ctx->process->readOutput();
+
+    if (finished)
+    {
+        std::string output = ctx->process->getOutput();
+        bool success = ctx->process->getSuccess();
+
+        std::string response = Response::formatCGIResponse(output, success);
+
+        _sendResponse(ctx->clientFd, response);
+
+        int clientFd = ctx->clientFd;
+        _cleanupCGI(pipeFd);
+        _cleanupClient(clientFd);
+    }
 }
 
 void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
@@ -47,6 +115,19 @@ void WebServer::_handleNewConnection(Server *server, Epoll &epoll)
         return;
     }
     _dataRecv[clientFd] = "";
+}
+
+static bool isCGIRequest(const Request &request)
+{
+    std::map<std::string, std::string> cgi_conf = request.getServer()->getCgi();
+    if (cgi_conf.empty())
+        return false;
+
+    std::map<std::string, std::string>::iterator it = cgi_conf.begin();
+    std::string ext = it->first;
+    if (request.getPath().find(ext) != std::string::npos)
+        return true;
+    return false;
 }
 
 static bool recvIsComplete(const std::string &bufferStr)
@@ -110,15 +191,49 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         _dataRecv[clientFd] += bufferStr;
 
         // std::cout << "Request received: " << std::endl
-                //   << bufferStr << std::endl; // Show request (delete later)
+        //   << bufferStr << std::endl; // Show request (delete later)
 
         if (recvIsComplete(_dataRecv[clientFd]) == false)
             return;
 
-        // std::cout << "Host: " << _servers[0]->getHost() << std::endl;
         Request req(_dataRecv[clientFd], _servers);
 
-		
+        if (isCGIRequest(req))
+        {
+            try
+            {
+                CGIProcess *cgiProc = new CGIProcess(req);
+                cgiProc->start();
+
+                CGIContext *ctx = new CGIContext;
+                ctx->process = cgiProc;
+                ctx->clientFd = clientFd;
+                ctx->pipeFd = cgiProc->getReadFd();
+                ctx->request = new Request(req);
+                ctx->output = "";
+
+                if (!epoll.add(ctx->pipeFd, EPOLLIN))
+                {
+                    std::cerr << "Failed to add CGI pipe to epoll" << std::endl;
+                    delete ctx->process;
+                    delete ctx->request;
+                    delete ctx;
+                    _cleanupClient(clientFd);
+                    return;
+                }
+
+                _cgiContexts[ctx->pipeFd] = ctx;
+                _dataRecv.erase(clientFd);
+
+                return;
+            }
+            catch (std::exception &e)
+            {
+                std::cerr << "CGI error: " << e.what() << std::endl;
+                _cleanupClient(clientFd);
+                return;
+            }
+        }
 
         if (!epoll.modify(clientFd, EPOLLOUT))
         {
@@ -130,21 +245,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         Response response(req);
         std::string responseStr = response.getResponse();
 
-        ssize_t totalToSend = static_cast<ssize_t>(responseStr.size());
-        ssize_t totalSent = 0;
-        while (totalSent < totalToSend)
-        {
-            ssize_t bytesSent = send(clientFd,
-                                     responseStr.c_str() + totalSent,
-                                     static_cast<size_t>(totalToSend - totalSent),
-                                     0);
-            if (bytesSent <= 0)
-            {
-                std::cerr << "Error: send failed or connection closed for client" << std::endl;
-                break;
-            }
-            totalSent += bytesSent;
-        }
+        _sendResponse(clientFd, responseStr);
         _cleanupClient(clientFd);
     }
 }
@@ -160,6 +261,28 @@ void WebServer::run()
         for (int i = 0; i < n; i++)
         {
             int fd = events[i].data.fd;
+
+            if (_cgiContexts.find(fd) != _cgiContexts.end())
+            {
+                if (events[i].events & (EPOLLIN | EPOLLHUP))
+                    _handleCGIEvent(fd);
+                else if (events[i].events & EPOLLERR)
+                {
+                    std::cerr << "CGI pipe error" << std::endl;
+                    std::map<int, CGIContext *>::iterator it = _cgiContexts.find(fd);
+                    if (it != _cgiContexts.end())
+                    {
+                        CGIContext *ctx = it->second;
+                        std::string errorResponse = Response::formatCGIResponse("", false);
+                        _sendResponse(ctx->clientFd, errorResponse);
+                        int clientFd = ctx->clientFd;
+                        _cleanupCGI(fd);
+                        _cleanupClient(clientFd);
+                    }
+                }
+                continue;
+            }
+
             bool isServerSocket = false;
             Server *server = NULL;
 
