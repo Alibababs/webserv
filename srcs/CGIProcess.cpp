@@ -18,13 +18,16 @@ CGIProcess::~CGIProcess(void)
 {
 }
 
+const int *CGIProcess::get_pipe_to(void) const { return (_pipe_to_cgi); }
+const int *CGIProcess::get_pipe_from(void) const { return (_pipe_from_cgi); }
+
 // void CGIProcess::_exec(void)
 // {
 // 	if (pipe(_pipe_to_cgi) != 0)
 // 		throw std::runtime_error("Failed to create pipe.");
 // 	Server::setNonBlocking(_pipe_to_cgi[0]);
 // 	Server::setNonBlocking(_pipe_to_cgi[1]);
-	
+
 // 	if (pipe(_pipe_from_cgi) != 0)
 // 	{
 // 		close(_pipe_to_cgi[0]);
@@ -70,7 +73,7 @@ void CGIProcess::_make_args(void)
 	std::map<std::string, std::string> cgi_handler = _request->getServer()->getCgi();
 	std::map<std::string, std::string>::iterator it = cgi_handler.begin();
 	std::string interpreter = it->second;
-	
+
 	std::cout << "Interpreter is: [" << interpreter << "]" << std::endl;
 	std::cout << "Path of script is: [" << _request->getPath() << "]" << std::endl;
 

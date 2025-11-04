@@ -118,6 +118,8 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
         // std::cout << "Host: " << _servers[0]->getHost() << std::endl;
         Request req(_dataRecv[clientFd], _servers);
 
+		
+
         if (!epoll.modify(clientFd, EPOLLOUT))
         {
             std::cerr << "Failed to modify client fd to EPOLLOUT, closing connection" << std::endl;

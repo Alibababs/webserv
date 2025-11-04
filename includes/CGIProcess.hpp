@@ -22,6 +22,9 @@ class CGIProcess
 	public:
 		CGIProcess(const Request &request);
 		~CGIProcess(void);
+
+		const int *get_pipe_to(void) const;
+		const int *get_pipe_from(void) const;
 };
 
 #endif
