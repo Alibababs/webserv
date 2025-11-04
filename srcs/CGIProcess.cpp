@@ -106,7 +106,7 @@ void CGIProcess::startProcess(void)
 
 		execve(_args[0], _args, _envp);
 		std::cerr << "execve failed for: " << _args[0] << std::endl;
-		throw std::runtime_error("Failed to execute CGI script.");
+		exit (1);
 	}
 	else
 	{
