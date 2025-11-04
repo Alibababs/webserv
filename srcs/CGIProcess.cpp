@@ -10,7 +10,7 @@ CGIProcess::CGIProcess(const Request &request) : _request(&request), _success(fa
 	_pipe_from_cgi[1] = -1;
 	_pid = -1;
 
-	try 
+	try
 	{
 		std::cout << "THIS IS A CGI REQUEST" << std::endl;
 		_setupEnv();
@@ -59,17 +59,12 @@ bool CGIProcess::isFinished(void) const { return (_finished); }
 int CGIProcess::getReadFd(void) const { return (_pipe_from_cgi[0]); }
 int CGIProcess::getPid(void) const { return (_pid); }
 
-void CGIProcess::start(void)
+void CGIProcess::startProcess(void)
 {
 	if (_started)
 		return;
-	
 	_started = true;
-	_startProcess();
-}
 
-void CGIProcess::_startProcess(void)
-{
 	if (pipe(_pipe_to_cgi) != 0)
 		throw std::runtime_error("Failed to create input pipe.");
 
@@ -127,8 +122,8 @@ void CGIProcess::_startProcess(void)
 			size_t total_written = 0;
 			while (total_written < body.size())
 			{
-				ssize_t written = write(_pipe_to_cgi[1], 
-										body.c_str() + total_written, 
+				ssize_t written = write(_pipe_to_cgi[1],
+										body.c_str() + total_written,
 										body.size() - total_written);
 				if (written > 0)
 					total_written += written;
@@ -138,7 +133,7 @@ void CGIProcess::_startProcess(void)
 					break;
 			}
 		}
-		
+
 		close(_pipe_to_cgi[1]);
 		_pipe_to_cgi[1] = -1;
 
@@ -167,7 +162,7 @@ bool CGIProcess::readOutput(void)
 
 	char buf[BUFFER_SIZE + 1];
 	ssize_t nb_read = read(_pipe_from_cgi[0], buf, BUFFER_SIZE);
-	
+
 	if (nb_read > 0)
 	{
 		buf[nb_read] = '\0';
@@ -203,17 +198,17 @@ void CGIProcess::_make_args(void)
 	else
 		script_name = script_path;
 
-	char **args = (char**)malloc(sizeof(char*) * 3);
+	char **args = (char **)malloc(sizeof(char *) * 3);
 	if (!args)
 		throw std::runtime_error("Failed to allocate memory using malloc.");
-	
+
 	args[0] = strdup(interpreter.c_str());
 	if (!args[0])
 	{
 		free(args);
 		throw std::runtime_error("Failed to duplicate interpreter string.");
 	}
-	
+
 	args[1] = strdup(script_name.c_str());
 	if (!args[1])
 	{
@@ -221,7 +216,7 @@ void CGIProcess::_make_args(void)
 		free(args);
 		throw std::runtime_error("Failed to duplicate script path string.");
 	}
-	
+
 	args[2] = NULL;
 
 	_args = args;
@@ -229,8 +224,8 @@ void CGIProcess::_make_args(void)
 
 void CGIProcess::_convert_map_to_envp(void)
 {
-	int	size = _env_map.size();
-	char **env_char = (char**)malloc(sizeof(char*) * (size + 1));
+	int size = _env_map.size();
+	char **env_char = (char **)malloc(sizeof(char *) * (size + 1));
 	if (!env_char)
 		throw std::runtime_error("Failed to allocate memory using malloc.");
 
@@ -256,7 +251,7 @@ void CGIProcess::_convert_map_to_envp(void)
 
 void CGIProcess::_setupEnv(void)
 {
-	//Setting up ENV for CGI
+	// Setting up ENV for CGI
 	//(1) --> Headers
 	std::map<std::string, std::string> headers_map = _request->getHeaders();
 	std::map<std::string, std::string> env_map;
@@ -292,7 +287,7 @@ void CGIProcess::_setupEnv(void)
 	std::string path = _request->getPath();
 	std::string root = _request->getServer()->getRoot();
 	std::string path_uri = (path.find(root) == 0) ? path.substr(root.length()) : path;
-	
+
 	env_map["REQUEST_URI"] = path_uri;
 	env_map["SCRIPT_NAME"] = path_uri;
 	env_map["SCRIPT_FILENAME"] = path;
@@ -313,13 +308,13 @@ std::string CGIProcess::_getWorkingDirectory(void)
 {
 	std::string script_path = _request->getPath();
 	size_t last_slash = script_path.find_last_of('/');
-	
+
 	if (last_slash != std::string::npos)
 	{
 		std::string dir = script_path.substr(0, last_slash);
 		if (!dir.empty())
 			return dir;
 	}
-	
+
 	return "";
 }

@@ -24,14 +24,13 @@ private:
 	void _setupEnv(void);
 	void _convert_map_to_envp(void);
 	void _make_args(void);
-	void _startProcess(void);
 	std::string _getWorkingDirectory(void);
 
 public:
 	CGIProcess(const Request &request);
 	~CGIProcess(void);
 
-	void start(void);
+	void startProcess(void);
 	bool readOutput(void);
 	bool isFinished(void) const;
 	int getReadFd(void) const;

@@ -57,7 +57,7 @@ void WebServer::_sendResponse(int clientFd, const std::string &response)
 {
     ssize_t totalToSend = static_cast<ssize_t>(response.size());
     ssize_t totalSent = 0;
-    
+
     while (totalSent < totalToSend)
     {
         ssize_t bytesSent = send(clientFd,
@@ -89,7 +89,6 @@ void WebServer::_handleCGIEvent(int pipeFd)
         bool success = ctx->process->getSuccess();
 
         std::string response = Response::formatCGIResponse(output, success);
-
         _sendResponse(ctx->clientFd, response);
 
         int clientFd = ctx->clientFd;
@@ -203,7 +202,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
             try
             {
                 CGIProcess *cgiProc = new CGIProcess(req);
-                cgiProc->start();
+                cgiProc->startProcess();
 
                 CGIContext *ctx = new CGIContext;
                 ctx->process = cgiProc;
