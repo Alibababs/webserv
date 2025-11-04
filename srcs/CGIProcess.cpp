@@ -82,7 +82,7 @@ void CGIProcess::startProcess(void)
 		close(_pipe_to_cgi[1]);
 		close(_pipe_from_cgi[0]);
 		close(_pipe_from_cgi[1]);
-		throw std::runtime_error("Failed to fork.");
+		exit (1);
 	}
 	else if (_pid == 0)
 	{
@@ -100,7 +100,7 @@ void CGIProcess::startProcess(void)
 			if (chdir(working_dir.c_str()) == -1)
 			{
 				std::cerr << "Failed to change directory to: " << working_dir << std::endl;
-				exit(1);
+				exit (1);
 			}
 		}
 
