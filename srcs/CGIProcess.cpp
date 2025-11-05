@@ -170,13 +170,12 @@ bool CGIProcess::readOutput(void)
 		}
 		else if (result == 0)
 			return false;
-		else // result == -1
+		else
 		{
 			_success = false;
 			_finished = true;
 		}
 	}
-	_success = true;
 	return _finished;
 }
 
