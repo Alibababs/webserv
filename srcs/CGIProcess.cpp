@@ -282,7 +282,6 @@ void CGIProcess::_setupEnv(void)
 
 	std::string path = _request->getPath();
 	std::string root = _request->getServer()->getRoot();
-	std::string path_uri = (path.find(root) == 0) ? path.substr(root.length()) : path;
 	char *real_path = realpath(path.c_str(), NULL);
 	if (!real_path)
 		real_path = NULL;
