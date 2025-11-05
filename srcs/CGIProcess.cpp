@@ -176,6 +176,7 @@ bool CGIProcess::readOutput(void)
 			_finished = true;
 		}
 	}
+	_success = true;
 	return _finished;
 }
 
@@ -283,13 +284,12 @@ void CGIProcess::_setupEnv(void)
 	std::string path = _request->getPath();
 	std::string root = _request->getServer()->getRoot();
 	std::string path_uri = (path.find(root) == 0) ? path.substr(root.length()) : path;
+	char *real_path = realpath(path.c_str(), NULL);
+	if (!real_path)
+		real_path = NULL;
 
-	env_map["REQUEST_URI"] = path_uri;
-	env_map["SCRIPT_NAME"] = path_uri;
-	env_map["SCRIPT_FILENAME"] = path;
-	env_map["PATH_INFO"] = "";
-	env_map["PATH_TRANSLATED"] = "";
-	env_map["QUERY_STRING"] = "";
+	env_map["SCRIPT_FILENAME"] = real_path ? real_path : path;
+	env_map["REDIRECT_STATUS"] = "200";
 
 	if (headers_map.find("content-type") != headers_map.end())
 		env_map["CONTENT_TYPE"] = headers_map["content-type"];
@@ -297,6 +297,8 @@ void CGIProcess::_setupEnv(void)
 		env_map["CONTENT_LENGTH"] = headers_map["content-length"];
 
 	_env_map = env_map;
+	if (real_path)
+		free(real_path);
 }
 
 std::string CGIProcess::_getWorkingDirectory(void)
