@@ -182,13 +182,22 @@ bool CGIProcess::readOutput(void)
 void CGIProcess::_make_args(void)
 {
 	std::map<std::string, std::string> cgi_handler = _request->getServer()->getCgi();
-	std::map<std::string, std::string>::iterator it = cgi_handler.begin();
+	std::string script_path = _request->getPath();
+	
+	std::string extension;
+	size_t last_dot = script_path.find_last_of('.');
+	if (last_dot != std::string::npos)
+		extension = script_path.substr(last_dot);
+	
+	std::map<std::string, std::string>::iterator it = cgi_handler.find(extension);
+	if (it == cgi_handler.end())
+		throw std::runtime_error("No CGI handler found for extension: " + extension);
+	
 	std::string interpreter = it->second;
 
 	std::cout << "Interpreter is: [" << interpreter << "]" << std::endl;
-	std::cout << "Path of script is: [" << _request->getPath() << "]" << std::endl;
+	std::cout << "Path of script is: [" << script_path << "]" << std::endl;
 
-	std::string script_path = _request->getPath();
 	size_t last_slash = script_path.find_last_of('/');
 	std::string script_name;
 	if (last_slash != std::string::npos)

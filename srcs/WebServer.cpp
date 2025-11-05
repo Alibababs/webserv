@@ -122,10 +122,14 @@ static bool isCGIRequest(const Request &request)
     if (cgi_conf.empty())
         return false;
 
-    std::map<std::string, std::string>::iterator it = cgi_conf.begin();
-    std::string ext = it->first;
-    if (request.getPath().find(ext) != std::string::npos)
-        return true;
+    std::string path = request.getPath();
+    
+    for (std::map<std::string, std::string>::iterator it = cgi_conf.begin(); it != cgi_conf.end(); ++it)
+    {
+        std::string ext = it->first;
+        if (path.length() >= ext.length() && path.substr(path.length() - ext.length()) == ext)
+            return true;
+    }
     return false;
 }
 

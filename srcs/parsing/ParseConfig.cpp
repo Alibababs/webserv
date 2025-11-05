@@ -383,10 +383,7 @@ static void parseCgi(Server *server, const std::string &value)
         i++;
     if (value[i] != ';' || key.empty() || val.empty())
         throw std::invalid_argument("Error in configuration file: invalid argument in \"cgi_handler\" directive");
-    if (server->getCgi().empty())
-        server->setCgi(key, val);
-    else
-        throw std::invalid_argument("Error in configuration file: multiple cgi_handler directive");
+    server->setCgi(key, val);
 }
 
 static void checkRequirements(const Server *server)
