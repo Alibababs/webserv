@@ -281,7 +281,6 @@ void CGIProcess::_setupEnv(void)
 	env_map["SERVER_PORT"] = port_stream.str();
 
 	std::string path = _request->getPath();
-	std::string root = _request->getServer()->getRoot();
 	char *real_path = realpath(path.c_str(), NULL);
 	if (!real_path)
 		real_path = NULL;
