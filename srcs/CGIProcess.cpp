@@ -82,7 +82,7 @@ void CGIProcess::startProcess(void)
 		close(_pipe_to_cgi[1]);
 		close(_pipe_from_cgi[0]);
 		close(_pipe_from_cgi[1]);
-		exit (1);
+		exit(1);
 	}
 	else if (_pid == 0)
 	{
@@ -100,13 +100,13 @@ void CGIProcess::startProcess(void)
 			if (chdir(working_dir.c_str()) == -1)
 			{
 				std::cerr << "Failed to change directory to: " << working_dir << std::endl;
-				exit (1);
+				exit(1);
 			}
 		}
 
 		execve(_args[0], _args, _envp);
 		std::cerr << "execve failed for: " << _args[0] << std::endl;
-		exit (1);
+		exit(1);
 	}
 	else
 	{
@@ -165,15 +165,18 @@ bool CGIProcess::readOutput(void)
 				_success = true;
 			else
 				_success = false;
+
+			_finished = true;
 		}
 		else if (result == 0)
+			return false;
+		else // result == -1
+		{
 			_success = false;
-		
-		_finished = true;
-		return true;
+			_finished = true;
+		}
 	}
-	else
-		return false;
+	return _finished;
 }
 
 void CGIProcess::_make_args(void)
@@ -272,7 +275,7 @@ void CGIProcess::_setupEnv(void)
 	env_map["SERVER_PROTOCOL"] = "HTTP/1.1";
 	env_map["REQUEST_METHOD"] = _request->getMethod();
 	env_map["SERVER_NAME"] = _request->getServer()->getHost();
-	
+
 	std::stringstream port_stream;
 	port_stream << _request->getServer()->getPort();
 	env_map["SERVER_PORT"] = port_stream.str();
