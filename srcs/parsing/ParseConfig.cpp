@@ -403,8 +403,8 @@ static void checkRequirements(const Server *server)
     const std::vector<Location *> &location = server->getLocations();
     for (size_t i = 0; i < location.size(); i++)
     {
-        if (location[i]->getMethods().empty())
-            throw std::invalid_argument("Error in configuration file: expected methods directive in location block");
+        // if (location[i]->getMethods().empty())
+        //     throw std::invalid_argument("Error in configuration file: expected methods directive in location block");
         if (location[i]->getPath() == "/")
             flag = 1;
     }

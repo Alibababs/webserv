@@ -123,7 +123,7 @@ static bool isCGIRequest(const Request &request)
         return false;
 
     std::string path = request.getPath();
-    
+
     for (std::map<std::string, std::string>::iterator it = cgi_conf.begin(); it != cgi_conf.end(); ++it)
     {
         std::string ext = it->first;
@@ -201,7 +201,7 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
 
         Request req(_dataRecv[clientFd], _servers);
 
-        if (isCGIRequest(req))
+        if (isCGIRequest(req) && req.getStatusCode() == 0)
         {
             try
             {
