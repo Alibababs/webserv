@@ -26,6 +26,7 @@ private:
 	std::vector<Server *> _servers;
 	std::map<int, std::string> _dataRecv;
 	std::map<int, CGIContext *> _cgiContexts;
+	std::map<int, time_t> _clientLastActivity;
 
 	void _handleNewConnection(Server *server, Epoll &epoll);
 	void _handleClientEvent(int clientFd, Epoll &epoll);
@@ -33,6 +34,7 @@ private:
 	void _sendResponse(int clientFd, const std::string &response);
 	void _cleanupClient(int clientFd);
 	void _cleanupCGI(int pipeFd);
+	void _checkTimeout();
 
 public:
 	WebServer(const std::string &configFile);

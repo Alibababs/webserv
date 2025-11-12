@@ -242,3 +242,26 @@ std::string Response::formatCGIResponse(const std::string &cgiOutput, bool succe
 	ss << cgiOutput;
 	return ss.str();
 }
+
+std::string Response::formTimeoutResponse()
+{
+	std::string body =
+		"<html>\n"
+		"<head>\n"
+		"    <title>408 Request Timeout</title>\n"
+		"</head>\n"
+		"<body>\n"
+		"    <h1>408 Request Timeout</h1>\n"
+		"    <p>Failed to process request in time. Please try again.</p>\n"
+		"</body>\n"
+		"</html>\n";
+
+	std::stringstream ss;
+	ss << "HTTP/1.1 408 Request Timeout\r\n";
+	ss << "Content-Type: text/html\r\n";
+	ss << "Content-Length: " << body.size() << "\r\n";
+	ss << "Connection: close\r\n\r\n";
+	ss << body;
+
+	return ss.str();
+}

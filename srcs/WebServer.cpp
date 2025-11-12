@@ -36,6 +36,7 @@ void WebServer::_cleanupClient(int clientFd)
     _epoll.remove(clientFd);
     close(clientFd);
     _dataRecv.erase(clientFd);
+    _clientLastActivity.erase(clientFd);
 }
 
 void WebServer::_cleanupCGI(int pipeFd)
@@ -155,7 +156,6 @@ static bool recvIsComplete(const std::string &bufferStr)
         return false;
 
     std::string line = buffer.substr(pos, end - pos);
-    std::cout << line << std::endl;
     size_t colon = line.find(":");
     if (colon == std::string::npos)
         return false;
@@ -195,6 +195,8 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
 
         // std::cout << "Request received: " << std::endl
         //   << bufferStr << std::endl; // Show request (delete later)
+
+        _clientLastActivity[clientFd] = time(NULL);
 
         if (recvIsComplete(_dataRecv[clientFd]) == false)
             return;
@@ -253,14 +255,42 @@ void WebServer::_handleClientEvent(int clientFd, Epoll &epoll)
     }
 }
 
+void WebServer::_checkTimeout()
+{
+    const int TIME = TIMEOUT;
+    time_t now = time(NULL);
+
+    for (std::map<int, time_t>::iterator it = _clientLastActivity.begin(); it != _clientLastActivity.end();)
+    {
+        int clientFd = it->first;
+        double diff = difftime(now, it->second);
+
+        std::map<int, std::string>::iterator dataIt = _dataRecv.find(clientFd);
+        if (dataIt != _dataRecv.end() && !recvIsComplete(dataIt->second))
+        {
+            if (diff > TIME)
+            {
+                std::cerr << "[Timeout] incomplete request for client " << clientFd << std::endl;
+                std::string badRequest = Response::formTimeoutResponse();
+                _sendResponse(clientFd, badRequest);
+                _cleanupClient(clientFd);
+                it = _clientLastActivity.begin();
+                continue;
+            }
+        }
+        it++;
+    }
+}
+
 void WebServer::run()
 {
     struct epoll_event events[MAX_EVENTS];
     while (!sigintSignal)
     {
-        int n = _epoll.wait(events, MAX_EVENTS);
+        int n = _epoll.wait(events, MAX_EVENTS, TIMEOUT);
         if (n < 0)
             continue;
+        _checkTimeout();
         for (int i = 0; i < n; i++)
         {
             int fd = events[i].data.fd;

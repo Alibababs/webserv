@@ -28,9 +28,9 @@ public:
 
     // Getters
     const std::string &getResponse() const;
-    
-    // Static method for CGI response formatting
+
     static std::string formatCGIResponse(const std::string &cgiOutput, bool success);
+    static std::string formTimeoutResponse();
 };
 
 #endif
