@@ -9,9 +9,9 @@ print("<html>")
 print("<head><title>Slow CGI Test</title></head>")
 print("<body>")
 print("<h1>Slow CGI Script</h1>")
-print("<p>This script sleeps for 10 seconds...</p>")
+print("<p>This script sleeps for 5 seconds...</p>")
 
-time.sleep(10)
+time.sleep(5)
 
 print("<p>Done sleeping!</p>")
 print("</body>")

@@ -262,23 +262,20 @@ void WebServer::_checkTimeout()
 
     for (std::map<int, time_t>::iterator it = _clientLastActivity.begin(); it != _clientLastActivity.end();)
     {
-        int clientFd = it->first;
-        double diff = difftime(now, it->second);
-
-        std::map<int, std::string>::iterator dataIt = _dataRecv.find(clientFd);
-        if (dataIt != _dataRecv.end() && !recvIsComplete(dataIt->second))
+        if (difftime(now, it->second) > TIME)
         {
-            if (diff > TIME)
-            {
-                std::cerr << "[Timeout] incomplete request for client " << clientFd << std::endl;
-                std::string badRequest = Response::formTimeoutResponse();
-                _sendResponse(clientFd, badRequest);
-                _cleanupClient(clientFd);
-                it = _clientLastActivity.begin();
-                continue;
-            }
+            int clientFd = it->first;
+            std::cerr << "[Timeout] client " << clientFd << std::endl;
+            std::string badRequest =
+                "HTTP/1.1 408 Request Timeout\r\n"
+                "Content-Length: 0\r\n"
+                "Connection: close\r\n\r\n";
+            _sendResponse(clientFd, badRequest);
+            _cleanupClient(clientFd);
+            it = _clientLastActivity.begin();
         }
-        it++;
+        else
+            it++;
     }
 }
 
