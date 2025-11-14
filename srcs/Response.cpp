@@ -20,7 +20,7 @@ Response::Response(const Request &request) : _server(request.getServer())
 		else if (method == "DELETE")
 			_handleDeleteRequest(request);
 		else
-			_sendErrorResponse(999);
+			_sendErrorResponse(501);
 	}
 }
 
@@ -164,8 +164,8 @@ std::string Response::_getStatusMessage(int statusCode)
 		return "Length Required";
 	case 413:
 		return "Content Too Large";
-	case 999:
-		return "Method Unimplemented";
+	case 501:
+		return "Not Implemented";
 	default:
 		return "Unknown Status";
 	}

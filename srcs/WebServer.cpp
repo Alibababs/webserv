@@ -271,7 +271,9 @@ void WebServer::_checkTimeout()
                 "Connection: close\r\n\r\n";
             _sendResponse(clientFd, badRequest);
             _cleanupClient(clientFd);
+			_cleanupCGI(clientFd);
             it = _clientLastActivity.begin();
+			continue;
         }
         else
             it++;

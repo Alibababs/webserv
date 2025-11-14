@@ -35,6 +35,8 @@ void Request::_checkDirectory(void)
 		{
 			for (size_t i = 0; i < _location->getIndex().size(); i++)
 			{
+				if (path_with_root[path_with_root.size()] != '/')
+					path_with_root.append("/");
 				std::string index_path = path_with_root + _location->getIndex()[i];
 				if (access(index_path.c_str(), F_OK) == 0)
 				{
@@ -173,7 +175,10 @@ void Request::_verifyAllowedMethods(void)
 		if (_method == _location->getMethods()[i])
 			return;
 	}
-	_status_code = 405;
+	if (_method != "POST" && _method != "DELETE" && _method != "GET")
+		_status_code = 501;
+	else
+		_status_code = 405;
 }
 
 void Request::_selectServer(const std::vector<Server *> _servers)
@@ -235,7 +240,7 @@ void Request::_selectLocation(void)
 			_location = location[i];
 		}
 	}
-	// std::cout << "Selected location: [" << _location->getPath() << "]" << std::endl;
+	std::cout << "Selected location: [" << _location->getPath() << "]" << std::endl;
 	// _location = _server->getLocations()[0]; //Why did i put that here?
 }
 
