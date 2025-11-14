@@ -265,15 +265,12 @@ void WebServer::_checkTimeout()
         {
             int clientFd = it->first;
             std::cerr << "[Timeout] client " << clientFd << std::endl;
-            std::string badRequest =
-                "HTTP/1.1 408 Request Timeout\r\n"
-                "Content-Length: 0\r\n"
-                "Connection: close\r\n\r\n";
+            std::string badRequest = Response::formTimeoutResponse();
             _sendResponse(clientFd, badRequest);
             _cleanupClient(clientFd);
-			_cleanupCGI(clientFd);
+            _cleanupCGI(clientFd);
             it = _clientLastActivity.begin();
-			continue;
+            continue;
         }
         else
             it++;
