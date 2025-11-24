@@ -240,8 +240,7 @@ void Request::_selectLocation(void)
 			_location = location[i];
 		}
 	}
-	std::cout << "Selected location: [" << _location->getPath() << "]" << std::endl;
-	// _location = _server->getLocations()[0]; //Why did i put that here?
+	// std::cout << "Selected location: [" << _location->getPath() << "]" << std::endl;
 }
 
 std::ostream &operator<<(std::ostream &os, const Request &req)

@@ -12,7 +12,7 @@ CGIProcess::CGIProcess(const Request &request) : _request(&request), _success(fa
 
 	try
 	{
-		std::cout << "THIS IS A CGI REQUEST" << std::endl;
+		// std::cout << "THIS IS A CGI REQUEST" << std::endl;
 		_setupEnv();
 		_convert_map_to_envp();
 		_make_args();
@@ -137,7 +137,7 @@ void CGIProcess::startProcess(void)
 		close(_pipe_to_cgi[1]);
 		_pipe_to_cgi[1] = -1;
 
-		std::cout << "CGI process started (PID: " << _pid << ")" << std::endl;
+		// std::cout << "CGI process started (PID: " << _pid << ")" << std::endl;
 	}
 }
 
@@ -195,8 +195,8 @@ void CGIProcess::_make_args(void)
 	
 	std::string interpreter = it->second;
 
-	std::cout << "Interpreter is: [" << interpreter << "]" << std::endl;
-	std::cout << "Path of script is: [" << script_path << "]" << std::endl;
+	// std::cout << "Interpreter is: [" << interpreter << "]" << std::endl;
+	// std::cout << "Path of script is: [" << script_path << "]" << std::endl;
 
 	size_t last_slash = script_path.find_last_of('/');
 	std::string script_name;

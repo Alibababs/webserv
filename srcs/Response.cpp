@@ -4,7 +4,7 @@ Response::Response(const Request &request) : _server(request.getServer())
 {
 	_response = "";
 
-	std::cout << "Request: " << request << std::endl;
+	// std::cout << "Request: " << request << std::endl;
 
 	std::string method = request.getMethod();
 	int status_code = request.getStatusCode();
@@ -73,7 +73,7 @@ void Response::_handleDirectoryListing(const Request &request)
 void Response::_handlePostRequest(const Request &request)
 {
 	std::string path = request.getPath();
-	std::cout << path << std::endl;
+	// std::cout << path << std::endl;
 
 	if (access(path.c_str(), F_OK) == 0)
 	{
@@ -98,7 +98,7 @@ void Response::_handlePostRequest(const Request &request)
 void Response::_handleDeleteRequest(const Request &request)
 {
 	std::string path = request.getPath();
-	std::cout << path << std::endl;
+	// std::cout << path << std::endl;
 
 	struct stat s;
 	if (stat(path.c_str(), &s) != 0)
